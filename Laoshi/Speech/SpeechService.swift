@@ -5,6 +5,8 @@ enum ChineseVoice: String, CaseIterable, Sendable {
     case taiwan = "zh-TW"
 }
 
+/// Speech playback and a continuous listening session.
+/// Later sprints start listening when the app is active and pause it in the background.
 protocol SpeechService: AnyObject, Sendable {
     func speak(_ text: String, voice: ChineseVoice)
     func stopSpeaking()

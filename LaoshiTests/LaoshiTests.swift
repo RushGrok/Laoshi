@@ -23,8 +23,19 @@ struct LaoshiTests {
 
         tutor.greet()
 
-        #expect(tutor.hanzi == "你好！我是 Colton 老師。")
-        #expect(tutor.pinyin == "Nǐ hǎo! Wǒ shì Colton lǎoshī.")
-        #expect(tutor.english == "Hi! I'm Teacher Colton.")
+        #expect(tutor.level == .beginner)
+        #expect(tutor.hanzi == "你好！")
+        #expect(tutor.pinyin == "Nǐ hǎo!")
+        #expect(tutor.english == "Hi!")
+    }
+
+    @Test @MainActor func ignoresSpeechDuringSideConversation() {
+        let attention = MockAttentionService(state: .sideConversation)
+        let tutor = TutorEngine(llm: MockLLMService(), attention: attention)
+        let greeting = tutor.hanzi
+
+        tutor.handleSpeech("今天天氣很好")
+
+        #expect(tutor.hanzi == greeting)
     }
 }

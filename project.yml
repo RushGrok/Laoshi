@@ -33,6 +33,8 @@ targets:
         buildPhase: none
       - path: Laoshi/Storage/README.md
         buildPhase: none
+      - path: Laoshi/Perception/README.md
+        buildPhase: none
     settings:
       base:
         PRODUCT_NAME: Laoshi
@@ -41,6 +43,10 @@ targets:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         INFOPLIST_KEY_UILaunchScreen_Generation: true
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Laoshi listens while the app is open so Teacher Colton can hear you.
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Laoshi uses speech recognition to understand your Chinese.
+        INFOPLIST_KEY_NSCameraUsageDescription: Laoshi uses the camera to tell when you are looking at the tutor.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: false

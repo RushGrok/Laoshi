@@ -3,7 +3,10 @@ import SwiftUI
 
 @main
 struct LaoshiApp: App {
-    @State private var tutor = TutorEngine(llm: MockLLMService())
+    @State private var tutor = TutorEngine(
+        llm: MockLLMService(),
+        attention: MockAttentionService()
+    )
 
     var body: some Scene {
         WindowGroup {

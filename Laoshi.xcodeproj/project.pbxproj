@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		17B366292E36136F676C14B8 /* LLMService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EC140351F6547A1156BCE29 /* LLMService.swift */; };
 		20B0355E9554D5D019C90B33 /* LaoshiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7198F82F7096028E8D272E8 /* LaoshiApp.swift */; };
+		26D7568440361EE4AFE9D6CE /* AttentionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6075FD610DC5FEACFCB1B172 /* AttentionService.swift */; };
 		3E249D3D33E45B5C54B3A665 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C3D6AB54E70D8D1F582CBE8 /* SettingsView.swift */; };
 		4F10C1448AEB99883D67AD94 /* Mistake.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4A38A85FBFE8793019ECE5 /* Mistake.swift */; };
 		6B71298E7FB597296AB60FDD /* TutorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2675A6C68990977250BFF355 /* TutorView.swift */; };
@@ -33,8 +34,10 @@
 /* Begin PBXFileReference section */
 		2675A6C68990977250BFF355 /* TutorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorView.swift; sourceTree = "<group>"; };
 		3BB198C8ADC0B2F7D67D0FE0 /* LaoshiTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LaoshiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		6075FD610DC5FEACFCB1B172 /* AttentionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionService.swift; sourceTree = "<group>"; };
 		6C3D6AB54E70D8D1F582CBE8 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		6DCF499798C2E558466E498B /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		789520500CC86E4C4F9EE2CF /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		7EC140351F6547A1156BCE29 /* LLMService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMService.swift; sourceTree = "<group>"; };
 		A4CA353D4F4FC0BED3B27234 /* Laoshi.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Laoshi.xcconfig; sourceTree = "<group>"; };
 		A9EB150AC59EB43400609AB2 /* LaoshiTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaoshiTests.swift; sourceTree = "<group>"; };
@@ -52,6 +55,15 @@
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		01E8D80A6590DBDC246EA833 /* Perception */ = {
+			isa = PBXGroup;
+			children = (
+				6075FD610DC5FEACFCB1B172 /* AttentionService.swift */,
+				789520500CC86E4C4F9EE2CF /* README.md */,
+			);
+			path = Perception;
+			sourceTree = "<group>";
+		};
 		1E56F6C7918C87C9124E0649 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -123,6 +135,7 @@
 				F693ABF7AB88BA2B72DD4FF9 /* Assets.xcassets */,
 				F7198F82F7096028E8D272E8 /* LaoshiApp.swift */,
 				EFFA168B2A89F1C18C3DAA7F /* LLM */,
+				01E8D80A6590DBDC246EA833 /* Perception */,
 				260DE4DE42ABBFA8672EBB99 /* Speech */,
 				9D62B4893F99CBC8FFBA629A /* Storage */,
 				4B36C11E535462EEE9C3BDFD /* Tutor */,
@@ -246,6 +259,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				26D7568440361EE4AFE9D6CE /* AttentionService.swift in Sources */,
 				ADE2F94B625060CB77ABEBAB /* ContentView.swift in Sources */,
 				993CA4A0CDDCB797D92BEC34 /* KnownWord.swift in Sources */,
 				17B366292E36136F676C14B8 /* LLMService.swift in Sources */,
@@ -315,9 +329,13 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Laoshi uses the camera to tell when you are looking at the tutor.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Laoshi listens while the app is open so Teacher Colton can hear you.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Laoshi uses speech recognition to understand your Chinese.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -469,9 +487,13 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Laoshi uses the camera to tell when you are looking at the tutor.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Laoshi listens while the app is open so Teacher Colton can hear you.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Laoshi uses speech recognition to understand your Chinese.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

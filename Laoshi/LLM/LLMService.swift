@@ -4,7 +4,7 @@ import Synchronization
 enum ModelChoice: String, CaseIterable, Sendable {
     case qwen0_5B
     case qwen1_5B
-    case qwen3B
+    // 3B may come later for 8 GB devices.
 
     static let `default` = ModelChoice.qwen1_5B
 }
@@ -72,6 +72,6 @@ final class MockLLMService: LLMService, Sendable {
 
     private static func cannedReply(for prompt: String) -> [String] {
         _ = prompt
-        return ["你好！", "我是", "Colton", "老師。"]
+        return ["你好！"]
     }
 }

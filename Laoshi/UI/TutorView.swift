@@ -2,33 +2,31 @@ import SwiftUI
 
 struct TutorView: View {
     @Bindable var tutor: TutorEngine
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var showSettings = false
     @State private var isBreathing = false
 
     var body: some View {
-        ZStack {
-            backgroundGradient
-                .ignoresSafeArea()
+        GeometryReader { geometry in
+            let isPad = horizontalSizeClass == .regular
+            let isLandscape = geometry.size.width > geometry.size.height
 
-            VStack(spacing: 16) {
-                header
+            ZStack {
+                backgroundGradient
+                    .ignoresSafeArea()
 
-                avatarCard
-                    .padding(.horizontal, 28)
+                VStack(spacing: 16) {
+                    header
 
-                Text("Teacher Colton")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(Color(red: 0.16, green: 0.24, blue: 0.38))
-
-                captionBubble
-                    .padding(.horizontal, 24)
-
-                Spacer(minLength: 8)
-
-                micButton
-                    .padding(.bottom, 18)
+                    if isPad && isLandscape {
+                        landscapePadContent
+                    } else {
+                        stackedContent(isPad: isPad)
+                    }
+                }
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
-            .padding(.top, 8)
         }
         .sheet(isPresented: $showSettings) {
             SettingsView()
@@ -69,12 +67,51 @@ struct TutorView: View {
         .padding(.horizontal, 20)
     }
 
-    private var avatarCard: some View {
+    private func stackedContent(isPad: Bool) -> some View {
+        VStack(spacing: 16) {
+            Spacer(minLength: isPad ? 12 : 4)
+
+            avatarCard(maxWidth: isPad ? 420 : .infinity, maxHeight: isPad ? 520 : 480)
+                .padding(.horizontal, isPad ? 48 : 28)
+
+            teacherName
+
+            captionBubble
+                .frame(maxWidth: isPad ? 520 : .infinity)
+                .padding(.horizontal, isPad ? 48 : 24)
+
+            Spacer(minLength: 16)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var landscapePadContent: some View {
+        HStack(alignment: .center, spacing: 36) {
+            VStack(spacing: 16) {
+                avatarCard(maxWidth: 380, maxHeight: 460)
+                teacherName
+            }
+            .frame(maxWidth: 420)
+
+            captionBubble
+                .frame(maxWidth: 460)
+        }
+        .padding(.horizontal, 40)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var teacherName: some View {
+        Text("Teacher Colton")
+            .font(.title2.weight(.semibold))
+            .foregroundStyle(Color(red: 0.16, green: 0.24, blue: 0.38))
+    }
+
+    private func avatarCard(maxWidth: CGFloat, maxHeight: CGFloat) -> some View {
         Image("TeacherColton")
             .resizable()
             .scaledToFill()
-            .frame(maxWidth: .infinity)
-            .frame(maxHeight: 460)
+            .frame(maxWidth: maxWidth)
+            .frame(maxHeight: maxHeight)
             .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 36, style: .continuous)
@@ -107,21 +144,6 @@ struct TutorView: View {
         }
         .shadow(color: Color.black.opacity(0.06), radius: 10, y: 4)
         .accessibilityElement(children: .combine)
-    }
-
-    private var micButton: some View {
-        Button(action: {}) {
-            Image(systemName: "mic.fill")
-                .font(.system(size: 32, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 88, height: 88)
-                .background(
-                    Circle()
-                        .fill(Color.accentColor)
-                        .shadow(color: Color.accentColor.opacity(0.35), radius: 12, y: 6)
-                )
-        }
-        .accessibilityLabel("Microphone")
     }
 }
 
