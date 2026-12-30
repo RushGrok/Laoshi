@@ -30,15 +30,13 @@ playground.xcworkspace
 .build/
 .swiftpm/
 Packages/
-Package.resolved
 
-# Model weights — never commit downloaded models
+# Downloaded model weights — never commit these
 *.safetensors
 *.gguf
 *.ggml
 *.npz
 *.mlx
-Models/
-models/
 downloaded-models/
 DownloadedModels/
+LaoshiModels/

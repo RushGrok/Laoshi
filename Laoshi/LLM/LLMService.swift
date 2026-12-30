@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 enum ModelChoice: String, CaseIterable, Sendable {
     case qwen0_5B
@@ -8,7 +9,7 @@ enum ModelChoice: String, CaseIterable, Sendable {
     static let `default` = ModelChoice.qwen1_5B
 }
 
-protocol LLMService: AnyObject {
+protocol LLMService: AnyObject, Sendable {
     func load(model: ModelChoice) async throws
     func unload() async
     func generate(prompt: String) -> AsyncThrowingStream<String, Error>
@@ -16,18 +17,26 @@ protocol LLMService: AnyObject {
 }
 
 /// Placeholder runtime that streams a canned Chinese reply one token at a time.
-final class MockLLMService: LLMService {
-    private var loadedModel: ModelChoice?
-    private var isCancelled = false
+final class MockLLMService: LLMService, Sendable {
+    private struct State: Sendable {
+        var loadedModel: ModelChoice?
+        var isCancelled = false
+    }
+
+    private let state = Mutex(State())
 
     func load(model: ModelChoice) async throws {
-        loadedModel = model
-        isCancelled = false
+        state.withLock { state in
+            state.loadedModel = model
+            state.isCancelled = false
+        }
     }
 
     func unload() async {
-        loadedModel = nil
-        isCancelled = true
+        state.withLock { state in
+            state.loadedModel = nil
+            state.isCancelled = true
+        }
     }
 
     func generate(prompt: String) -> AsyncThrowingStream<String, Error> {
@@ -50,7 +59,15 @@ final class MockLLMService: LLMService {
     }
 
     func cancel() {
-        isCancelled = true
+        state.withLock { state in
+            state.isCancelled = true
+        }
+    }
+
+    private var isCancelled: Bool {
+        state.withLock { state in
+            state.isCancelled
+        }
     }
 
     private static func cannedReply(for prompt: String) -> [String] {

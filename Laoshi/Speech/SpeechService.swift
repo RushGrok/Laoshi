@@ -5,7 +5,7 @@ enum ChineseVoice: String, CaseIterable, Sendable {
     case taiwan = "zh-TW"
 }
 
-protocol SpeechService: AnyObject {
+protocol SpeechService: AnyObject, Sendable {
     func speak(_ text: String, voice: ChineseVoice)
     func stopSpeaking()
     func startListening() -> AsyncStream<String>
@@ -13,7 +13,7 @@ protocol SpeechService: AnyObject {
 }
 
 /// No-op speech stand-in until AVSpeechSynthesizer and Speech are wired up.
-final class MockSpeechService: SpeechService {
+final class MockSpeechService: SpeechService, Sendable {
     func speak(_ text: String, voice: ChineseVoice) {
         _ = text
         _ = voice

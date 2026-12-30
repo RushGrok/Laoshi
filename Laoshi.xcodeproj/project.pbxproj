@@ -12,6 +12,7 @@
 		3E249D3D33E45B5C54B3A665 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C3D6AB54E70D8D1F582CBE8 /* SettingsView.swift */; };
 		4F10C1448AEB99883D67AD94 /* Mistake.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4A38A85FBFE8793019ECE5 /* Mistake.swift */; };
 		6B71298E7FB597296AB60FDD /* TutorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2675A6C68990977250BFF355 /* TutorView.swift */; };
+		7229144CD1E0A24ED8FA7802 /* LaoshiTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9EB150AC59EB43400609AB2 /* LaoshiTests.swift */; };
 		993CA4A0CDDCB797D92BEC34 /* KnownWord.swift in Sources */ = {isa = PBXBuildFile; fileRef = F07CBA8A8252BAE0472C3C9D /* KnownWord.swift */; };
 		A0C8EFF8AED7F3848D48E916 /* TutorEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38C895B76608041DA0FA532 /* TutorEngine.swift */; };
 		AC0F9AC0646504D38D5BCA1D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F693ABF7AB88BA2B72DD4FF9 /* Assets.xcassets */; };
@@ -19,12 +20,24 @@
 		C08E39BE7CD6B5A232C81841 /* SpeechService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0501EB80CE15B6F42573D11 /* SpeechService.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		1EE3AB5CD94FAFD84755A754 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = EF39B23E570C406D46CBB8FF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E65A7942E85B2466D2FB851C;
+			remoteInfo = Laoshi;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		2675A6C68990977250BFF355 /* TutorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorView.swift; sourceTree = "<group>"; };
+		3BB198C8ADC0B2F7D67D0FE0 /* LaoshiTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LaoshiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6C3D6AB54E70D8D1F582CBE8 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		6DCF499798C2E558466E498B /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		7EC140351F6547A1156BCE29 /* LLMService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMService.swift; sourceTree = "<group>"; };
 		A4CA353D4F4FC0BED3B27234 /* Laoshi.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Laoshi.xcconfig; sourceTree = "<group>"; };
+		A9EB150AC59EB43400609AB2 /* LaoshiTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaoshiTests.swift; sourceTree = "<group>"; };
 		AB76A662DA0DC16809B306DC /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		BA4A38A85FBFE8793019ECE5 /* Mistake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mistake.swift; sourceTree = "<group>"; };
 		CB0FFDFE937369A1DB5C165A /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -43,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				DFE9328F10ACFD395C007203 /* Laoshi.app */,
+				3BB198C8ADC0B2F7D67D0FE0 /* LaoshiTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -52,6 +66,7 @@
 			children = (
 				F871A524F96772E7A43BE904 /* Config */,
 				C675B5F1135FC3919ADBBFE5 /* Laoshi */,
+				A42E3444A5334ED19DB853B2 /* LaoshiTests */,
 				1E56F6C7918C87C9124E0649 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -94,6 +109,14 @@
 			path = Storage;
 			sourceTree = "<group>";
 		};
+		A42E3444A5334ED19DB853B2 /* LaoshiTests */ = {
+			isa = PBXGroup;
+			children = (
+				A9EB150AC59EB43400609AB2 /* LaoshiTests.swift */,
+			);
+			path = LaoshiTests;
+			sourceTree = "<group>";
+		};
 		C675B5F1135FC3919ADBBFE5 /* Laoshi */ = {
 			isa = PBXGroup;
 			children = (
@@ -128,6 +151,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		39468D2F4BC73C25C4C8E526 /* LaoshiTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F6AC878ADCD5CAD50FFCCEAB /* Build configuration list for PBXNativeTarget "LaoshiTests" */;
+			buildPhases = (
+				4F8AAD32985ABC72E37B197A /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7911487DFB5F551B6821ED5C /* PBXTargetDependency */,
+			);
+			name = LaoshiTests;
+			packageProductDependencies = (
+			);
+			productName = LaoshiTests;
+			productReference = 3BB198C8ADC0B2F7D67D0FE0 /* LaoshiTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		E65A7942E85B2466D2FB851C /* Laoshi */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 1E49B08BF5384C30AA9474EC /* Build configuration list for PBXNativeTarget "Laoshi" */;
@@ -176,6 +217,7 @@
 			projectRoot = "";
 			targets = (
 				E65A7942E85B2466D2FB851C /* Laoshi */,
+				39468D2F4BC73C25C4C8E526 /* LaoshiTests */,
 			);
 		};
 /* End PBXProject section */
@@ -192,6 +234,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		4F8AAD32985ABC72E37B197A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7229144CD1E0A24ED8FA7802 /* LaoshiTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		CF1A94D2C28A576F01ACEF4D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -210,7 +260,51 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		7911487DFB5F551B6821ED5C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E65A7942E85B2466D2FB851C /* Laoshi */;
+			targetProxy = 1EE3AB5CD94FAFD84755A754 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		11FB9181C1F6558DB3F494E9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.laoshi.tests;
+				PRODUCT_NAME = LaoshiTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Laoshi.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Laoshi";
+			};
+			name = Release;
+		};
+		64502B65CC8CB0AB275D42F1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.laoshi.tests;
+				PRODUCT_NAME = LaoshiTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Laoshi.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Laoshi";
+			};
+			name = Debug;
+		};
 		69DD39A5B9BFC27F6B53F3DE /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = A4CA353D4F4FC0BED3B27234 /* Laoshi.xcconfig */;
@@ -218,12 +312,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Laoshi;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -238,7 +329,6 @@
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -275,10 +365,8 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -296,7 +384,6 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -307,8 +394,8 @@
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
@@ -345,10 +432,8 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -360,7 +445,6 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -370,8 +454,8 @@
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
 		};
@@ -382,12 +466,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Laoshi;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -402,7 +483,6 @@
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -423,6 +503,15 @@
 			buildConfigurations = (
 				9F250BC729161B2D0C1D1236 /* Debug */,
 				BC0CB32EF9C3C74BC13042A1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F6AC878ADCD5CAD50FFCCEAB /* Build configuration list for PBXNativeTarget "LaoshiTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				64502B65CC8CB0AB275D42F1 /* Debug */,
+				11FB9181C1F6558DB3F494E9 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

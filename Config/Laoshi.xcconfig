@@ -1,7 +1,10 @@
 // Laoshi build settings shared by Debug and Release.
+// This is the single place for team, bundle ID, display name, signing, and deployment target.
 // Rename the app by changing PRODUCT_BUNDLE_IDENTIFIER, then clean and rebuild.
+// For a free Apple ID, set DEVELOPMENT_TEAM to your Personal Team ID from Xcode Settings > Accounts.
 
 PRODUCT_BUNDLE_IDENTIFIER = com.example.laoshi
+INFOPLIST_KEY_CFBundleDisplayName = Laoshi
 DEVELOPMENT_TEAM =
 CODE_SIGN_STYLE = Automatic
 IPHONEOS_DEPLOYMENT_TARGET = 18.0
