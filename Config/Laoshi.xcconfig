@@ -1,0 +1,8 @@
+// Laoshi build settings shared by Debug and Release.
+// Rename the app by changing PRODUCT_BUNDLE_IDENTIFIER, then clean and rebuild.
+
+PRODUCT_BUNDLE_IDENTIFIER = com.example.laoshi
+DEVELOPMENT_TEAM =
+CODE_SIGN_STYLE = Automatic
+IPHONEOS_DEPLOYMENT_TARGET = 18.0
+TARGETED_DEVICE_FAMILY = 1
