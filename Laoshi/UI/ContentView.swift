@@ -1,14 +1,16 @@
 import SwiftUI
 
 struct ContentView: View {
+    @Bindable var tutor: TutorEngine
+
     var body: some View {
         NavigationStack {
-            TutorView()
+            TutorView(tutor: tutor)
                 .toolbar(.hidden, for: .navigationBar)
         }
     }
 }
 
 #Preview {
-    ContentView()
+    ContentView(tutor: TutorEngine(llm: MockLLMService()))
 }

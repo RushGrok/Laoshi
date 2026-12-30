@@ -7,23 +7,33 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		17B366292E36136F676C14B8 /* LLMService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EC140351F6547A1156BCE29 /* LLMService.swift */; };
 		20B0355E9554D5D019C90B33 /* LaoshiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7198F82F7096028E8D272E8 /* LaoshiApp.swift */; };
 		3E249D3D33E45B5C54B3A665 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C3D6AB54E70D8D1F582CBE8 /* SettingsView.swift */; };
+		4F10C1448AEB99883D67AD94 /* Mistake.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4A38A85FBFE8793019ECE5 /* Mistake.swift */; };
 		6B71298E7FB597296AB60FDD /* TutorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2675A6C68990977250BFF355 /* TutorView.swift */; };
+		993CA4A0CDDCB797D92BEC34 /* KnownWord.swift in Sources */ = {isa = PBXBuildFile; fileRef = F07CBA8A8252BAE0472C3C9D /* KnownWord.swift */; };
+		A0C8EFF8AED7F3848D48E916 /* TutorEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38C895B76608041DA0FA532 /* TutorEngine.swift */; };
 		AC0F9AC0646504D38D5BCA1D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F693ABF7AB88BA2B72DD4FF9 /* Assets.xcassets */; };
 		ADE2F94B625060CB77ABEBAB /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0FFDFE937369A1DB5C165A /* ContentView.swift */; };
+		C08E39BE7CD6B5A232C81841 /* SpeechService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0501EB80CE15B6F42573D11 /* SpeechService.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		2675A6C68990977250BFF355 /* TutorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorView.swift; sourceTree = "<group>"; };
 		6C3D6AB54E70D8D1F582CBE8 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		6DCF499798C2E558466E498B /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		7EC140351F6547A1156BCE29 /* LLMService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMService.swift; sourceTree = "<group>"; };
 		A4CA353D4F4FC0BED3B27234 /* Laoshi.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Laoshi.xcconfig; sourceTree = "<group>"; };
 		AB76A662DA0DC16809B306DC /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		BA4A38A85FBFE8793019ECE5 /* Mistake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mistake.swift; sourceTree = "<group>"; };
 		CB0FFDFE937369A1DB5C165A /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		DFE9328F10ACFD395C007203 /* Laoshi.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Laoshi.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E0501EB80CE15B6F42573D11 /* SpeechService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechService.swift; sourceTree = "<group>"; };
 		E330BD1E7CBE626C5D326C27 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		EC6AABED65891C0F2439F73D /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		F07CBA8A8252BAE0472C3C9D /* KnownWord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnownWord.swift; sourceTree = "<group>"; };
+		F38C895B76608041DA0FA532 /* TutorEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorEngine.swift; sourceTree = "<group>"; };
 		F693ABF7AB88BA2B72DD4FF9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F7198F82F7096028E8D272E8 /* LaoshiApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaoshiApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -50,6 +60,7 @@
 			isa = PBXGroup;
 			children = (
 				EC6AABED65891C0F2439F73D /* README.md */,
+				E0501EB80CE15B6F42573D11 /* SpeechService.swift */,
 			);
 			path = Speech;
 			sourceTree = "<group>";
@@ -58,6 +69,7 @@
 			isa = PBXGroup;
 			children = (
 				6DCF499798C2E558466E498B /* README.md */,
+				F38C895B76608041DA0FA532 /* TutorEngine.swift */,
 			);
 			path = Tutor;
 			sourceTree = "<group>";
@@ -75,6 +87,8 @@
 		9D62B4893F99CBC8FFBA629A /* Storage */ = {
 			isa = PBXGroup;
 			children = (
+				F07CBA8A8252BAE0472C3C9D /* KnownWord.swift */,
+				BA4A38A85FBFE8793019ECE5 /* Mistake.swift */,
 				AB76A662DA0DC16809B306DC /* README.md */,
 			);
 			path = Storage;
@@ -97,6 +111,7 @@
 		EFFA168B2A89F1C18C3DAA7F /* LLM */ = {
 			isa = PBXGroup;
 			children = (
+				7EC140351F6547A1156BCE29 /* LLMService.swift */,
 				E330BD1E7CBE626C5D326C27 /* README.md */,
 			);
 			path = LLM;
@@ -182,8 +197,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				ADE2F94B625060CB77ABEBAB /* ContentView.swift in Sources */,
+				993CA4A0CDDCB797D92BEC34 /* KnownWord.swift in Sources */,
+				17B366292E36136F676C14B8 /* LLMService.swift in Sources */,
 				20B0355E9554D5D019C90B33 /* LaoshiApp.swift in Sources */,
+				4F10C1448AEB99883D67AD94 /* Mistake.swift in Sources */,
 				3E249D3D33E45B5C54B3A665 /* SettingsView.swift in Sources */,
+				C08E39BE7CD6B5A232C81841 /* SpeechService.swift in Sources */,
+				A0C8EFF8AED7F3848D48E916 /* TutorEngine.swift in Sources */,
 				6B71298E7FB597296AB60FDD /* TutorView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

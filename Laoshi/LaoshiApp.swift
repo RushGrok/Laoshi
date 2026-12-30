@@ -1,10 +1,14 @@
+import SwiftData
 import SwiftUI
 
 @main
 struct LaoshiApp: App {
+    @State private var tutor = TutorEngine(llm: MockLLMService())
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ContentView(tutor: tutor)
         }
+        .modelContainer(for: [KnownWord.self, Mistake.self])
     }
 }

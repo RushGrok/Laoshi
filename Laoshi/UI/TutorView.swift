@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct TutorView: View {
+    @Bindable var tutor: TutorEngine
     @State private var showSettings = false
     @State private var isBreathing = false
 
@@ -86,13 +87,13 @@ struct TutorView: View {
 
     private var captionBubble: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("你好！我是 Colton 老師。")
+            Text(tutor.hanzi)
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(Color(red: 0.14, green: 0.22, blue: 0.34))
-            Text("Nǐ hǎo! Wǒ shì Colton lǎoshī.")
+            Text(tutor.pinyin)
                 .font(.subheadline)
                 .foregroundStyle(Color(red: 0.28, green: 0.40, blue: 0.56))
-            Text("Hi! I'm Teacher Colton.")
+            Text(tutor.english)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
@@ -125,5 +126,5 @@ struct TutorView: View {
 }
 
 #Preview {
-    TutorView()
+    TutorView(tutor: TutorEngine(llm: MockLLMService()))
 }
