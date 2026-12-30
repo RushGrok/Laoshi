@@ -4,6 +4,7 @@ options:
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
+  generateEmptyDirectories: true
   xcodeVersion: "16.0"
 settings:
   base:
@@ -28,6 +29,15 @@ targets:
       - path: Laoshi
         excludes:
           - "**/.DS_Store"
+          - "**/README.md"
+      - path: Laoshi/Tutor/README.md
+        buildPhase: none
+      - path: Laoshi/LLM/README.md
+        buildPhase: none
+      - path: Laoshi/Speech/README.md
+        buildPhase: none
+      - path: Laoshi/Storage/README.md
+        buildPhase: none
     settings:
       base:
         PRODUCT_NAME: Laoshi
