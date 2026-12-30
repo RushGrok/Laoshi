@@ -8,11 +8,15 @@
 
 /* Begin PBXBuildFile section */
 		20B0355E9554D5D019C90B33 /* LaoshiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7198F82F7096028E8D272E8 /* LaoshiApp.swift */; };
+		8BDEECC8908A922F8B43D629 /* TutorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C946F32E8179EFB514FF95A /* TutorView.swift */; };
 		AC0F9AC0646504D38D5BCA1D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F693ABF7AB88BA2B72DD4FF9 /* Assets.xcassets */; };
+		F8C8BAD877072AD62CB449FA /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64E4542992102B1C9FCB95BA /* SettingsView.swift */; };
 		FCC92100957DC8D578DE1100 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F01C7F9348A80A042DCCD093 /* ContentView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		5C946F32E8179EFB514FF95A /* TutorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorView.swift; sourceTree = "<group>"; };
+		64E4542992102B1C9FCB95BA /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		A4CA353D4F4FC0BED3B27234 /* Laoshi.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Laoshi.xcconfig; sourceTree = "<group>"; };
 		DFE9328F10ACFD395C007203 /* Laoshi.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Laoshi.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F01C7F9348A80A042DCCD093 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -44,6 +48,8 @@
 				F693ABF7AB88BA2B72DD4FF9 /* Assets.xcassets */,
 				F01C7F9348A80A042DCCD093 /* ContentView.swift */,
 				F7198F82F7096028E8D272E8 /* LaoshiApp.swift */,
+				64E4542992102B1C9FCB95BA /* SettingsView.swift */,
+				5C946F32E8179EFB514FF95A /* TutorView.swift */,
 			);
 			path = Laoshi;
 			sourceTree = "<group>";
@@ -129,6 +135,8 @@
 			files = (
 				FCC92100957DC8D578DE1100 /* ContentView.swift in Sources */,
 				20B0355E9554D5D019C90B33 /* LaoshiApp.swift in Sources */,
+				F8C8BAD877072AD62CB449FA /* SettingsView.swift in Sources */,
+				8BDEECC8908A922F8B43D629 /* TutorView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
