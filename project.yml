@@ -1,17 +1,13 @@
 name: Laoshi
 options:
   bundleIdPrefix: com.example
-  deploymentTarget:
-    iOS: "18.0"
   createIntermediateGroups: true
+  generateEmptyDirectories: true
   xcodeVersion: "16.0"
 settings:
   base:
-    SWIFT_VERSION: "5.0"
-    TARGETED_DEVICE_FAMILY: "1"
-    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
-    CODE_SIGN_STYLE: Automatic
-    DEVELOPMENT_TEAM: ""
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
     SUPPORTS_MACCATALYST: false
     SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: false
     SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: false
@@ -28,25 +24,52 @@ targets:
       - path: Laoshi
         excludes:
           - "**/.DS_Store"
+          - "**/README.md"
+      - path: Laoshi/Tutor/README.md
+        buildPhase: none
+      - path: Laoshi/LLM/README.md
+        buildPhase: none
+      - path: Laoshi/Speech/README.md
+        buildPhase: none
+      - path: Laoshi/Storage/README.md
+        buildPhase: none
+      - path: Laoshi/Perception/README.md
+        buildPhase: none
     settings:
       base:
         PRODUCT_NAME: Laoshi
         PRODUCT_MODULE_NAME: Laoshi
         GENERATE_INFOPLIST_FILE: true
-        INFOPLIST_KEY_CFBundleDisplayName: Laoshi
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         INFOPLIST_KEY_UILaunchScreen_Generation: true
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Laoshi listens while the app is open so Teacher Colton can hear you.
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Laoshi uses speech recognition to understand your Chinese.
+        INFOPLIST_KEY_NSCameraUsageDescription: Laoshi uses the camera to tell when you are looking at the tutor.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-        TARGETED_DEVICE_FAMILY: "1"
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: false
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: false
         ENABLE_PREVIEWS: true
         SWIFT_EMIT_LOC_STRINGS: true
         CURRENT_PROJECT_VERSION: 1
         MARKETING_VERSION: 0.1.0
-        CODE_SIGN_STYLE: Automatic
-        DEVELOPMENT_TEAM: ""
     scheme:
+      testTargets:
+        - LaoshiTests
       gatherCoverageData: false
+  LaoshiTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: LaoshiTests
+    dependencies:
+      - target: Laoshi
+    settings:
+      base:
+        PRODUCT_NAME: LaoshiTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.laoshi.tests
+        GENERATE_INFOPLIST_FILE: true
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Laoshi.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Laoshi"
+        BUNDLE_LOADER: "$(TEST_HOST)"
