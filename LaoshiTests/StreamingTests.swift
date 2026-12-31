@@ -110,6 +110,43 @@ struct StreamingTests {
         #expect(!tutor.isGenerating)
     }
 
+    @Test @MainActor func sendAfterStopStreamsASecondReply() async throws {
+        let llm = MockLLMService(
+            firstTokenDelay: .milliseconds(20),
+            tokenDelay: .milliseconds(40)
+        )
+        try await llm.load(model: .default)
+        let tutor = TutorEngine(
+            llm: llm,
+            uiFlushInterval: .milliseconds(10)
+        )
+
+        tutor.send("你好")
+        try await waitUntil(timeout: .seconds(2)) {
+            tutor.liveHanzi.count >= 2
+        }
+        tutor.stopGeneration()
+        try await waitUntil(timeout: .seconds(2)) {
+            !tutor.isGenerating
+        }
+
+        tutor.send("谢谢")
+        #expect(tutor.isGenerating)
+
+        try await waitUntil(timeout: .seconds(2)) {
+            tutor.liveHanzi.count >= 2 || (!tutor.isGenerating && (tutor.messages.last?.hanzi.count ?? 0) >= 2)
+        }
+
+        try await waitUntil(timeout: .seconds(4)) {
+            !tutor.isGenerating
+        }
+
+        let reply = try #require(tutor.messages.last)
+        #expect(reply.speaker == .laoshi)
+        #expect(!reply.hanzi.isEmpty)
+        #expect(reply.hanzi.contains("请再说一次") || reply.hanzi.contains("很好"))
+    }
+
     @Test func timeToFirstTokenUsesStartAndFirstOffsets() {
         let ttft = GenerationMetricsMath.timeToFirstToken(
             start: .milliseconds(0),

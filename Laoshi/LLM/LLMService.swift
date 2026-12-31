@@ -66,6 +66,9 @@ final class MockLLMService: LLMService, Sendable {
 
     func generate(prompt: String) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
+            state.withLock { state in
+                state.isCancelled = false
+            }
             let reply = Self.tokenize(Self.cannedReply(for: prompt))
             let firstDelay = firstTokenDelay
             let delay = tokenDelay
@@ -109,12 +112,14 @@ final class MockLLMService: LLMService, Sendable {
 
     static func cannedReply(for prompt: String) -> String {
         let trimmed = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.contains("你好") || trimmed.localizedCaseInsensitiveContains("hello")
-            || trimmed.localizedCaseInsensitiveContains("hi")
+        if trimmed.contains("你好") || Self.containsWholeWord(trimmed, "hello")
+            || Self.containsWholeWord(trimmed, "hi")
         {
             return "你好！我是你的中文老师。今天我们慢慢说，好吗？"
         }
-        if trimmed.contains("谢谢") || trimmed.localizedCaseInsensitiveContains("thank") {
+        if trimmed.contains("谢谢") || Self.containsWholeWord(trimmed, "thank")
+            || Self.containsWholeWord(trimmed, "thanks")
+        {
             return "很好！请再说一次，好吗？"
         }
         if trimmed.isEmpty {
@@ -125,5 +130,11 @@ final class MockLLMService: LLMService, Sendable {
 
     static func tokenize(_ text: String) -> [String] {
         text.map { String($0) }
+    }
+
+    /// Matches an English word on letter boundaries so "hi" does not hit "this" or "Chinese".
+    static func containsWholeWord(_ text: String, _ word: String) -> Bool {
+        let pattern = "\\b\(NSRegularExpression.escapedPattern(for: word))\\b"
+        return text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
     }
 }
