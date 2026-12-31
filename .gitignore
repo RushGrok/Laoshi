@@ -30,6 +30,8 @@ playground.xcworkspace
 .build/
 .swiftpm/
 Packages/
+# Keep Xcode's resolved package pins
+!Laoshi.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 
 # Downloaded model weights — never commit these
 *.safetensors

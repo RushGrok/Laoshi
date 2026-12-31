@@ -52,7 +52,7 @@ flowchart LR
 
 ## Status
 
-Sprint 1 is in the tree: a talking-head home screen with Teacher Colton, source folders, and compile-clean stubs. No model, no MLX, and no packages yet. The app runs on iPhone and iPad.
+Sprint 2 is in the tree: MLX Swift is wired in, and a runtime test screen can download `mlx-community/Qwen2.5-0.5B-Instruct-4bit` and have Teacher Colton answer one prompt on a real iPhone or iPad. The simulator still builds and shows a “run this on a real device” message, because MLX needs the Metal GPU.
 
 ![Laoshi home screen with Teacher Colton](docs/screenshots/home.png)
 
@@ -71,8 +71,19 @@ Sprint 1 is in the tree: a talking-head home screen with Teacher Colton, source 
 4. Connect the iPhone or iPad and trust the computer if prompted.
 5. On the device, enable Developer Mode: Settings → Privacy & Security → Developer Mode, then restart when asked.
 6. Trust the developer certificate: Settings → General → VPN & Device Management.
-7. In Xcode, select the iPhone or iPad as the run destination and press Run.
+7. In Xcode, select the iPhone or iPad as the run destination and press Run. Do not use a simulator for the model test.
 8. A free provisioning profile lasts **7 days**. When the app stops launching, open the project in Xcode and Run again to refresh it.
+9. On first launch of **Runtime test**, keep the device online. The app downloads about 280 MB of Qwen weights from Hugging Face into its cache. After that, later sprints can run offline.
+
+**Sprint 2 runtime test**
+
+1. Open `Laoshi.xcodeproj` and wait for Swift packages to resolve.
+2. Plug in the 2021 iPad mini or iPhone, unlock it, and trust this Mac if asked.
+3. Enable Developer Mode if needed: Settings → Privacy & Security → Developer Mode.
+4. Trust the developer certificate: Settings → General → VPN & Device Management.
+5. Choose the physical device in the Xcode destination menu, then Run.
+6. On the home screen, tap **Runtime test**, then **Ask Teacher Colton**.
+7. Watch download progress, then the generated Chinese / pinyin / English reply and the load time, time to first token, token count, and tokens/sec.
 
 **Roadmap**
 

@@ -7,18 +7,28 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0DBB6BC86F8015D546090F13 /* MLX in Frameworks */ = {isa = PBXBuildFile; productRef = 1B645999DACF4C6760FF99DE /* MLX */; };
 		17B366292E36136F676C14B8 /* LLMService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EC140351F6547A1156BCE29 /* LLMService.swift */; };
 		20B0355E9554D5D019C90B33 /* LaoshiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7198F82F7096028E8D272E8 /* LaoshiApp.swift */; };
 		26D7568440361EE4AFE9D6CE /* AttentionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6075FD610DC5FEACFCB1B172 /* AttentionService.swift */; };
+		2981C897D20BEC0A03A1E884 /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = 14CBD1EFB434035C7FF65614 /* Tokenizers */; };
 		3E249D3D33E45B5C54B3A665 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C3D6AB54E70D8D1F582CBE8 /* SettingsView.swift */; };
 		4F10C1448AEB99883D67AD94 /* Mistake.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4A38A85FBFE8793019ECE5 /* Mistake.swift */; };
 		6B71298E7FB597296AB60FDD /* TutorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2675A6C68990977250BFF355 /* TutorView.swift */; };
 		7229144CD1E0A24ED8FA7802 /* LaoshiTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9EB150AC59EB43400609AB2 /* LaoshiTests.swift */; };
+		7B3B66D644C7C5F3BCDB4896 /* MLXLMCommon in Frameworks */ = {isa = PBXBuildFile; productRef = F8EB13AA5AB32CA2E12261A6 /* MLXLMCommon */; };
+		83A0D6F6492BA9995E42C2DF /* RuntimeTestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 250EB95FEF2DF5E3831C3CCC /* RuntimeTestView.swift */; };
+		86223A4C0A42A32BCCF5C688 /* HuggingFaceIntegration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CEF201521923EDA9BA30B4E /* HuggingFaceIntegration.swift */; };
 		993CA4A0CDDCB797D92BEC34 /* KnownWord.swift in Sources */ = {isa = PBXBuildFile; fileRef = F07CBA8A8252BAE0472C3C9D /* KnownWord.swift */; };
 		A0C8EFF8AED7F3848D48E916 /* TutorEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38C895B76608041DA0FA532 /* TutorEngine.swift */; };
+		A0F7133CAE0E1E96FF0D2FD3 /* RuntimeTestModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 333899CA2D3B528CA00077D6 /* RuntimeTestModel.swift */; };
 		AC0F9AC0646504D38D5BCA1D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F693ABF7AB88BA2B72DD4FF9 /* Assets.xcassets */; };
 		ADE2F94B625060CB77ABEBAB /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0FFDFE937369A1DB5C165A /* ContentView.swift */; };
+		BECD65B8881362B3B1E9EB9A /* ModelRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = D58EA10BDEEDA327FC53E509 /* ModelRuntime.swift */; };
 		C08E39BE7CD6B5A232C81841 /* SpeechService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0501EB80CE15B6F42573D11 /* SpeechService.swift */; };
+		CBF462761EE89A98C42226A2 /* MLXModelRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0634423FC7F80879165A3A96 /* MLXModelRuntime.swift */; };
+		E5282FCC0C1880E2D4746CDF /* MLXLLM in Frameworks */ = {isa = PBXBuildFile; productRef = D352DC5D0ADE95D87EC3D2A8 /* MLXLLM */; };
+		FD6EAEEA55F77C31417575B0 /* HuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = A79EA0C68629AB66CDFDC819 /* HuggingFace */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -32,8 +42,13 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		0634423FC7F80879165A3A96 /* MLXModelRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MLXModelRuntime.swift; sourceTree = "<group>"; };
+		250EB95FEF2DF5E3831C3CCC /* RuntimeTestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeTestView.swift; sourceTree = "<group>"; };
 		2675A6C68990977250BFF355 /* TutorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorView.swift; sourceTree = "<group>"; };
+		333899CA2D3B528CA00077D6 /* RuntimeTestModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeTestModel.swift; sourceTree = "<group>"; };
+		372C1212208AAAE8CA05B619 /* Laoshi.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Laoshi.entitlements; sourceTree = "<group>"; };
 		3BB198C8ADC0B2F7D67D0FE0 /* LaoshiTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LaoshiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4CEF201521923EDA9BA30B4E /* HuggingFaceIntegration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HuggingFaceIntegration.swift; sourceTree = "<group>"; };
 		6075FD610DC5FEACFCB1B172 /* AttentionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionService.swift; sourceTree = "<group>"; };
 		6C3D6AB54E70D8D1F582CBE8 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		6DCF499798C2E558466E498B /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
@@ -44,6 +59,7 @@
 		AB76A662DA0DC16809B306DC /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		BA4A38A85FBFE8793019ECE5 /* Mistake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mistake.swift; sourceTree = "<group>"; };
 		CB0FFDFE937369A1DB5C165A /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		D58EA10BDEEDA327FC53E509 /* ModelRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelRuntime.swift; sourceTree = "<group>"; };
 		DFE9328F10ACFD395C007203 /* Laoshi.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Laoshi.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E0501EB80CE15B6F42573D11 /* SpeechService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechService.swift; sourceTree = "<group>"; };
 		E330BD1E7CBE626C5D326C27 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
@@ -53,6 +69,21 @@
 		F693ABF7AB88BA2B72DD4FF9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F7198F82F7096028E8D272E8 /* LaoshiApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaoshiApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		5E7B92561F5178DE6CD350E9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0DBB6BC86F8015D546090F13 /* MLX in Frameworks */,
+				E5282FCC0C1880E2D4746CDF /* MLXLLM in Frameworks */,
+				7B3B66D644C7C5F3BCDB4896 /* MLXLMCommon in Frameworks */,
+				FD6EAEEA55F77C31417575B0 /* HuggingFace in Frameworks */,
+				2981C897D20BEC0A03A1E884 /* Tokenizers in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		01E8D80A6590DBDC246EA833 /* Perception */ = {
@@ -105,6 +136,8 @@
 			isa = PBXGroup;
 			children = (
 				CB0FFDFE937369A1DB5C165A /* ContentView.swift */,
+				333899CA2D3B528CA00077D6 /* RuntimeTestModel.swift */,
+				250EB95FEF2DF5E3831C3CCC /* RuntimeTestView.swift */,
 				6C3D6AB54E70D8D1F582CBE8 /* SettingsView.swift */,
 				2675A6C68990977250BFF355 /* TutorView.swift */,
 			);
@@ -133,6 +166,7 @@
 			isa = PBXGroup;
 			children = (
 				F693ABF7AB88BA2B72DD4FF9 /* Assets.xcassets */,
+				372C1212208AAAE8CA05B619 /* Laoshi.entitlements */,
 				F7198F82F7096028E8D272E8 /* LaoshiApp.swift */,
 				EFFA168B2A89F1C18C3DAA7F /* LLM */,
 				01E8D80A6590DBDC246EA833 /* Perception */,
@@ -147,7 +181,10 @@
 		EFFA168B2A89F1C18C3DAA7F /* LLM */ = {
 			isa = PBXGroup;
 			children = (
+				4CEF201521923EDA9BA30B4E /* HuggingFaceIntegration.swift */,
 				7EC140351F6547A1156BCE29 /* LLMService.swift */,
+				0634423FC7F80879165A3A96 /* MLXModelRuntime.swift */,
+				D58EA10BDEEDA327FC53E509 /* ModelRuntime.swift */,
 				E330BD1E7CBE626C5D326C27 /* README.md */,
 			);
 			path = LLM;
@@ -188,6 +225,7 @@
 			buildPhases = (
 				CF1A94D2C28A576F01ACEF4D /* Sources */,
 				7AF392CBA9ED729D3F20EA76 /* Resources */,
+				5E7B92561F5178DE6CD350E9 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -195,6 +233,11 @@
 			);
 			name = Laoshi;
 			packageProductDependencies = (
+				1B645999DACF4C6760FF99DE /* MLX */,
+				D352DC5D0ADE95D87EC3D2A8 /* MLXLLM */,
+				F8EB13AA5AB32CA2E12261A6 /* MLXLMCommon */,
+				A79EA0C68629AB66CDFDC819 /* HuggingFace */,
+				14CBD1EFB434035C7FF65614 /* Tokenizers */,
 			);
 			productName = Laoshi;
 			productReference = DFE9328F10ACFD395C007203 /* Laoshi.app */;
@@ -224,6 +267,12 @@
 			);
 			mainGroup = 25DE9E316EA9570E71CF9DAF;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				9A4F3D31A1A3811948CBA7CE /* XCRemoteSwiftPackageReference "mlx-swift" */,
+				6ECBBAC63C6C949AC8D7991C /* XCRemoteSwiftPackageReference "mlx-swift-lm" */,
+				354F519C5F4BD99A1461AE3B /* XCRemoteSwiftPackageReference "swift-huggingface" */,
+				33EC3B88F592E973F405021A /* XCRemoteSwiftPackageReference "swift-transformers" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 1E56F6C7918C87C9124E0649 /* Products */;
 			projectDirPath = "";
@@ -261,10 +310,15 @@
 			files = (
 				26D7568440361EE4AFE9D6CE /* AttentionService.swift in Sources */,
 				ADE2F94B625060CB77ABEBAB /* ContentView.swift in Sources */,
+				86223A4C0A42A32BCCF5C688 /* HuggingFaceIntegration.swift in Sources */,
 				993CA4A0CDDCB797D92BEC34 /* KnownWord.swift in Sources */,
 				17B366292E36136F676C14B8 /* LLMService.swift in Sources */,
 				20B0355E9554D5D019C90B33 /* LaoshiApp.swift in Sources */,
+				CBF462761EE89A98C42226A2 /* MLXModelRuntime.swift in Sources */,
 				4F10C1448AEB99883D67AD94 /* Mistake.swift in Sources */,
+				BECD65B8881362B3B1E9EB9A /* ModelRuntime.swift in Sources */,
+				A0F7133CAE0E1E96FF0D2FD3 /* RuntimeTestModel.swift in Sources */,
+				83A0D6F6492BA9995E42C2DF /* RuntimeTestView.swift in Sources */,
 				3E249D3D33E45B5C54B3A665 /* SettingsView.swift in Sources */,
 				C08E39BE7CD6B5A232C81841 /* SpeechService.swift in Sources */,
 				A0C8EFF8AED7F3848D48E916 /* TutorEngine.swift in Sources */,
@@ -325,6 +379,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Laoshi/Laoshi.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -483,6 +538,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Laoshi/Laoshi.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -539,6 +595,69 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		33EC3B88F592E973F405021A /* XCRemoteSwiftPackageReference "swift-transformers" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/huggingface/swift-transformers";
+			requirement = {
+				kind = exactVersion;
+				version = 1.4.0;
+			};
+		};
+		354F519C5F4BD99A1461AE3B /* XCRemoteSwiftPackageReference "swift-huggingface" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/huggingface/swift-huggingface";
+			requirement = {
+				kind = exactVersion;
+				version = 1.0.4;
+			};
+		};
+		6ECBBAC63C6C949AC8D7991C /* XCRemoteSwiftPackageReference "mlx-swift-lm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ml-explore/mlx-swift-lm";
+			requirement = {
+				kind = exactVersion;
+				version = 3.33.0;
+			};
+		};
+		9A4F3D31A1A3811948CBA7CE /* XCRemoteSwiftPackageReference "mlx-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ml-explore/mlx-swift";
+			requirement = {
+				kind = exactVersion;
+				version = 0.33.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		14CBD1EFB434035C7FF65614 /* Tokenizers */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 33EC3B88F592E973F405021A /* XCRemoteSwiftPackageReference "swift-transformers" */;
+			productName = Tokenizers;
+		};
+		1B645999DACF4C6760FF99DE /* MLX */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9A4F3D31A1A3811948CBA7CE /* XCRemoteSwiftPackageReference "mlx-swift" */;
+			productName = MLX;
+		};
+		A79EA0C68629AB66CDFDC819 /* HuggingFace */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 354F519C5F4BD99A1461AE3B /* XCRemoteSwiftPackageReference "swift-huggingface" */;
+			productName = HuggingFace;
+		};
+		D352DC5D0ADE95D87EC3D2A8 /* MLXLLM */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6ECBBAC63C6C949AC8D7991C /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXLLM;
+		};
+		F8EB13AA5AB32CA2E12261A6 /* MLXLMCommon */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6ECBBAC63C6C949AC8D7991C /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXLMCommon;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = EF39B23E570C406D46CBB8FF /* Project object */;
 }

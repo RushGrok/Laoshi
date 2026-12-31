@@ -80,6 +80,8 @@ struct TutorView: View {
                 .frame(maxWidth: isPad ? 520 : .infinity)
                 .padding(.horizontal, isPad ? 48 : 24)
 
+            runtimeTestLink
+
             Spacer(minLength: 16)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -93,8 +95,11 @@ struct TutorView: View {
             }
             .frame(maxWidth: 420)
 
-            captionBubble
-                .frame(maxWidth: 460)
+            VStack(spacing: 16) {
+                captionBubble
+                    .frame(maxWidth: 460)
+                runtimeTestLink
+            }
         }
         .padding(.horizontal, 40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -144,6 +149,18 @@ struct TutorView: View {
         }
         .shadow(color: Color.black.opacity(0.06), radius: 10, y: 4)
         .accessibilityElement(children: .combine)
+    }
+
+    private var runtimeTestLink: some View {
+        NavigationLink(value: RuntimeTestRoute.runtimeTest) {
+            Text("Runtime test")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color(red: 0.22, green: 0.38, blue: 0.58))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(.white.opacity(0.7), in: Capsule())
+        }
+        .accessibilityHint("Download the tiny Qwen model and time Teacher Colton on this device")
     }
 }
 

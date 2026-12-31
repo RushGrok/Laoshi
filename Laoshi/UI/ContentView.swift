@@ -7,8 +7,15 @@ struct ContentView: View {
         NavigationStack {
             TutorView(tutor: tutor)
                 .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: RuntimeTestRoute.self) { _ in
+                    RuntimeTestView()
+                }
         }
     }
+}
+
+enum RuntimeTestRoute: Hashable {
+    case runtimeTest
 }
 
 #Preview {

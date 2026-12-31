@@ -1,14 +1,6 @@
 import Foundation
 import Synchronization
 
-enum ModelChoice: String, CaseIterable, Sendable {
-    case qwen0_5B
-    case qwen1_5B
-    // 3B may come later for 8 GB devices.
-
-    static let `default` = ModelChoice.qwen1_5B
-}
-
 protocol LLMService: AnyObject, Sendable {
     func load(model: ModelChoice) async throws
     func unload() async
