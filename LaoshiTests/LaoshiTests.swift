@@ -3,7 +3,10 @@ import Testing
 
 struct LaoshiTests {
     @Test func mockLLMStreamsNonEmptyReply() async throws {
-        let llm = MockLLMService()
+        let llm = MockLLMService(
+            firstTokenDelay: .milliseconds(5),
+            tokenDelay: .milliseconds(1)
+        )
         try await llm.load(model: .default)
 
         var tokens: [String] = []
@@ -13,6 +16,7 @@ struct LaoshiTests {
 
         #expect(!tokens.isEmpty)
         #expect(tokens.joined().contains("你好"))
+        #expect(tokens.count > 1)
     }
 
     @Test @MainActor func greetSetsCaption() {
@@ -27,15 +31,22 @@ struct LaoshiTests {
         #expect(tutor.hanzi == "你好！")
         #expect(tutor.pinyin == "Nǐ hǎo!")
         #expect(tutor.english == "Hi!")
+        #expect(tutor.messages.count == 1)
+        #expect(tutor.messages[0].speaker == .laoshi)
+        #expect(tutor.messages[0].pinyin == "Nǐ hǎo!")
+        #expect(tutor.messages[0].english == "Hi!")
     }
 
     @Test @MainActor func ignoresSpeechDuringSideConversation() {
         let attention = MockAttentionService(state: .sideConversation)
         let tutor = TutorEngine(llm: MockLLMService(), attention: attention)
         let greeting = tutor.hanzi
+        let count = tutor.messages.count
 
         tutor.handleSpeech("今天天氣很好")
 
         #expect(tutor.hanzi == greeting)
+        #expect(tutor.messages.count == count)
+        #expect(!tutor.isGenerating)
     }
 }

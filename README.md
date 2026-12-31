@@ -52,7 +52,7 @@ flowchart LR
 
 ## Status
 
-Sprint 1 is in the tree: a talking-head home screen with Teacher Colton, source folders, and compile-clean stubs. No model, no MLX, and no packages yet. The app runs on iPhone and iPad.
+Sprint 4 streaming chat is in the tree on top of the Sprint 1 skeleton: chat bubbles under Teacher Colton, live mock-token streaming, a stop button, and an optional TTFT/TPS overlay. The real MLX runtime still lands in sprints 2–3. The app runs on iPhone and iPad.
 
 ![Laoshi home screen with Teacher Colton](docs/screenshots/home.png)
 
