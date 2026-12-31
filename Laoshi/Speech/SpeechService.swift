@@ -71,6 +71,7 @@ final class OnDeviceSpeechService: NSObject, AVSpeechSynthesizerDelegate {
     private var audioEngine: AVAudioEngine?
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
+    private var audioSink: SpeechAudioBufferSink?
     private var latestTranscript = ""
     private var speaking = false
 
@@ -146,9 +147,12 @@ final class OnDeviceSpeechService: NSObject, AVSpeechSynthesizerDelegate {
         guard format.sampleRate > 0, format.channelCount > 0 else {
             throw SpeechServiceError.audioEngineFailed
         }
+        // The tap runs on the audio thread. Speech request types are not Sendable,
+        // so buffer appends go through a lock-protected sink instead of capturing the request.
+        let sink = SpeechAudioBufferSink(request)
         input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { @Sendable buffer, _ in
-            request.append(buffer)
+            sink.append(buffer)
         }
 
         latestTranscript = ""
@@ -178,6 +182,7 @@ final class OnDeviceSpeechService: NSObject, AVSpeechSynthesizerDelegate {
 
         audioEngine = engine
         recognitionRequest = request
+        audioSink = sink
     }
 
     func finishPushToTalk() async throws -> String {
@@ -241,6 +246,8 @@ final class OnDeviceSpeechService: NSObject, AVSpeechSynthesizerDelegate {
     private func stopRecognition() {
         recognitionTask?.cancel()
         recognitionTask = nil
+        audioSink?.invalidate()
+        audioSink = nil
         recognitionRequest?.endAudio()
         recognitionRequest = nil
         if let audioEngine {
@@ -281,5 +288,29 @@ final class OnDeviceSpeechService: NSObject, AVSpeechSynthesizerDelegate {
                 continuation.resume(returning: status == .authorized)
             }
         }
+    }
+}
+
+/// Forwards microphone buffers to a speech request from the audio tap thread.
+/// `SFSpeechAudioBufferRecognitionRequest` is not Sendable; this sink is the
+/// only object the tap closure captures.
+private final class SpeechAudioBufferSink: @unchecked Sendable {
+    private let lock = NSLock()
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+
+    init(_ request: SFSpeechAudioBufferRecognitionRequest) {
+        self.request = request
+    }
+
+    func append(_ buffer: AVAudioPCMBuffer) {
+        lock.lock()
+        request?.append(buffer)
+        lock.unlock()
+    }
+
+    func invalidate() {
+        lock.lock()
+        request = nil
+        lock.unlock()
     }
 }
