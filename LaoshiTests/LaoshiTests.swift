@@ -1,3 +1,4 @@
+import SwiftData
 import Testing
 @testable import Laoshi
 
@@ -74,5 +75,22 @@ struct LaoshiTests {
         #expect(tutor.hanzi == greeting)
         #expect(tutor.messages.count == count)
         #expect(!tutor.isGenerating)
+    }
+
+    @Test func knownWordHanziStaysUnique() throws {
+        let container = try ModelContainer(
+            for: KnownWord.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = ModelContext(container)
+
+        context.insert(KnownWord(hanzi: "你好", pinyin: "nǐ hǎo", english: "hello"))
+        try context.save()
+        context.insert(KnownWord(hanzi: "你好", pinyin: "ní hǎo", english: "hi"))
+        try? context.save()
+
+        let words = try context.fetch(FetchDescriptor<KnownWord>())
+        #expect(words.count == 1)
+        #expect(words.first?.hanzi == "你好")
     }
 }

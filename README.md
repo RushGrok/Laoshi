@@ -44,15 +44,20 @@ flowchart LR
 | 3 | Model download manager | Downloads once, then runs offline |
 | 4 | Streaming chat | Smooth live conversation |
 | 5 | Tutor brain | Replies in Chinese and corrects mistakes |
-| 6 | Script, pinyin & tones | Tone-colored pinyin, pitch-curve coaching, repeat-after-me, sandhi drills, and per-tone error tracking |
+| 6 | Script and pinyin | Any message flips script and shows pinyin |
 | 7 | Voice | Talk to it and hear it reply |
-| 8 | Lessons | Guided topic lessons |
-| 9 | Memory and review | Saved words come back on schedule |
-| 10 | Polish and ship | Ready for TestFlight |
+| 8 | Tone training | Pitch tracking, contour vs target tone, tone-colored pinyin, repeat-after-me, sandhi drills, and per-tone error tracking |
+| 9 | Lessons | Guided topic lessons |
+| 10 | Memory and review | Known-word tracking and a teaching plan |
+| 11 | Polish and ship | Ready for TestFlight |
+| 12 | Animated Teacher Colton avatar | The tutor avatar moves while teaching |
+| 13 | Dedicated voice model | A voice built for Teacher Colton |
+| 14 | Pronunciation and diction | General pronunciation and diction scoring |
+| 15 | Camera engagement | Knows when it is not being talked to |
 
 ## Status
 
-Sprint 4 streaming chat is in the tree on top of the Sprint 1 skeleton: chat bubbles under Teacher Colton, live mock-token streaming, a stop button, and an optional TTFT/TPS overlay. The real MLX runtime still lands in sprints 2–3. The app runs on iPhone and iPad.
+Sprint 4 streaming chat is in the tree on top of the Sprint 1 skeleton: chat bubbles under Teacher Colton, live mock-token streaming, a stop button, and an optional TTFT/TPS overlay. The real MLX runtime still lands in sprints 2–3. The app is beginner-first, runs on iPhone and iPad, and is always listening while open. Later, only the Qwen2.5 0.5B and 1.5B models ship.
 
 ![Laoshi home screen with Teacher Colton](docs/screenshots/home.png)
 
@@ -81,15 +86,16 @@ Sprint 4 streaming chat is in the tree on top of the Sprint 1 skeleton: chat bub
 3. Model download manager
 4. Streaming chat
 5. Tutor brain
-6. Script, pinyin & tones: tone-colored pinyin, on-device pitch tracking from the mic with the learner's pitch curve drawn against the target tone, repeat-after-me tone coaching, tone-pair/sandhi drills, and per-tone error tracking
+6. Script and pinyin
 7. Voice
-8. Lessons
-9. Memory and review, with known-word tracking and a teaching plan
-10. Polish / TestFlight
-11. Animated Teacher Colton avatar
-12. Voice model
-13. Pronunciation, tone, and diction scoring, and knowing when it is not being talked to
-14. Camera engagement, including gaze so the tutor knows when it is not being talked to
+8. Tone training: on-device pitch tracking, contour vs target tone, tone-colored pinyin, repeat-after-me with per-syllable flags, 2-3 / 3-3 / 不 一 sandhi drills, and per-tone error tracking in SwiftData
+9. Lessons
+10. Memory and review, with known-word tracking and a teaching plan
+11. Polish / TestFlight
+12. Animated Teacher Colton avatar
+13. Dedicated voice model
+14. General pronunciation and diction scoring
+15. Camera engagement / knows when it is not being talked to
 
 ---
 
