@@ -41,6 +41,9 @@ final class MockLLMService: LLMService, Sendable {
 
     func generate(prompt: String) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
+            state.withLock { state in
+                state.isCancelled = false
+            }
             let reply = Self.cannedReply(for: prompt)
             let task = Task {
                 for token in reply {
@@ -49,6 +52,7 @@ final class MockLLMService: LLMService, Sendable {
                         return
                     }
                     continuation.yield(token)
+                    try? await Task.sleep(for: .milliseconds(80))
                 }
                 continuation.finish()
             }
@@ -72,6 +76,6 @@ final class MockLLMService: LLMService, Sendable {
 
     private static func cannedReply(for prompt: String) -> [String] {
         _ = prompt
-        return ["你好！"]
+        return ["你", "好", "！", "…"]
     }
 }

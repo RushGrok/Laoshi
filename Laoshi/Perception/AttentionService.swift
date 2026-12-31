@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 enum AttentionState: String, Sendable {
     case addressing
@@ -18,11 +19,16 @@ protocol AttentionService: AnyObject, Sendable {
 }
 
 /// Placeholder that always treats the learner as addressing the tutor.
-final class MockAttentionService: AttentionService, @unchecked Sendable {
-    var state: AttentionState
+final class MockAttentionService: AttentionService, Sendable {
+    private let stateBox: Mutex<AttentionState>
 
     init(state: AttentionState = .addressing) {
-        self.state = state
+        stateBox = Mutex(state)
+    }
+
+    var state: AttentionState {
+        get { stateBox.withLock { $0 } }
+        set { stateBox.withLock { $0 = newValue } }
     }
 
     var isAddressingTutor: Bool {
