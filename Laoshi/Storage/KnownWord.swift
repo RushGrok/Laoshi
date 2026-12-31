@@ -3,7 +3,7 @@ import SwiftData
 
 @Model
 final class KnownWord {
-    var hanzi: String
+    @Attribute(.unique) var hanzi: String
     var pinyin: String
     var english: String
     var timesSeen: Int
