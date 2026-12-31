@@ -41,7 +41,7 @@ flowchart LR
 |:-:|---|---|
 | 1 | Project skeleton | Blank app launches on the phone |
 | 2 | Model runtime test | The model answers 你好 on device |
-| 3 | Model download manager | Downloads once, then runs offline |
+| 3 | Model download manager | Downloads once, then runs offline; Teacher Colton can hear and speak |
 | 4 | Streaming chat | Smooth live conversation |
 | 5 | Tutor brain | Replies in Chinese and corrects mistakes |
 | 6 | Script, pinyin & tones | Tone-colored pinyin, pitch-curve coaching, repeat-after-me, sandhi drills, and per-tone error tracking |
@@ -52,7 +52,7 @@ flowchart LR
 
 ## Status
 
-Sprint 2 is in the tree: MLX Swift is wired in, and a runtime test screen can download `mlx-community/Qwen2.5-0.5B-Instruct-4bit` and have Teacher Colton answer one prompt on a real iPhone or iPad. The simulator still builds and shows a “run this on a real device” message, because MLX needs the Metal GPU.
+Sprint 3 is in the tree: the selected Qwen model downloads once into Application Support, stays on the phone, and Teacher Colton can hear a push-to-talk question and speak the answer. The default model is `mlx-community/Qwen2.5-1.5B-Instruct-4bit`. Settings can switch to 0.5B or 3B without rebuilding. The simulator still builds and can download a model, but MLX inference needs a real device GPU.
 
 ![Laoshi home screen with Teacher Colton](docs/screenshots/home.png)
 
@@ -71,19 +71,24 @@ Sprint 2 is in the tree: MLX Swift is wired in, and a runtime test screen can do
 4. Connect the iPhone or iPad and trust the computer if prompted.
 5. On the device, enable Developer Mode: Settings → Privacy & Security → Developer Mode, then restart when asked.
 6. Trust the developer certificate: Settings → General → VPN & Device Management.
-7. In Xcode, select the iPhone or iPad as the run destination and press Run. Do not use a simulator for the model test.
+7. In Xcode, select the iPhone or iPad as the run destination and press Run. Do not use a simulator for model answers.
 8. A free provisioning profile lasts **7 days**. When the app stops launching, open the project in Xcode and Run again to refresh it.
-9. On first launch of **Runtime test**, keep the device online. The app downloads about 280 MB of Qwen weights from Hugging Face into its cache. After that, later sprints can run offline.
+9. On first launch, keep the device online. The default 1.5B model is about 880 MB. After the download finishes, later launches reuse the files on the phone.
 
-**Sprint 2 runtime test**
+**Sprint 3 on iPhone 17**
 
 1. Open `Laoshi.xcodeproj` and wait for Swift packages to resolve.
-2. Plug in the 2021 iPad mini or iPhone, unlock it, and trust this Mac if asked.
-3. Enable Developer Mode if needed: Settings → Privacy & Security → Developer Mode.
-4. Trust the developer certificate: Settings → General → VPN & Device Management.
-5. Choose the physical device in the Xcode destination menu, then Run.
-6. On the home screen, tap **Runtime test**, then **Ask Teacher Colton**.
-7. Watch download progress, then the generated Chinese / pinyin / English reply and the load time, time to first token, token count, and tokens/sec.
+2. Keep the existing Personal Team and bundle ID signing setup.
+3. Plug in the iPhone 17, unlock it, and trust this Mac if asked.
+4. Enable Developer Mode if needed: Settings → Privacy & Security → Developer Mode.
+5. Trust the developer certificate: Settings → General → VPN & Device Management.
+6. Choose the physical iPhone 17 in the Xcode destination menu, then Run.
+7. On first open, watch the download progress bar: percent, MB done / total, and time left. Leave the phone online until it finishes.
+8. Force-quit and reopen Laoshi. It should load the cached model and skip the download.
+9. Hold the mic, ask a question in 中文 or English, check the recognized text, then tap **Ask Teacher Colton**.
+10. Teacher Colton should answer on the home screen, speak the reply, and animate his mouth while talking. Use **Replay** and the speed slider as needed.
+11. Open Settings, confirm the model size, offload the model, and check that free space returns. Download again from the home screen.
+12. Switch to 0.5B or 3B in Settings. The app should download the new model without a rebuild. By default only the selected model stays on the phone.
 
 **Roadmap**
 

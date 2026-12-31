@@ -14,37 +14,6 @@ enum HuggingFaceIntegrationError: Error, LocalizedError {
     }
 }
 
-/// Downloads model snapshots into the Hugging Face Hub cache.
-struct HuggingFaceHubDownloader: MLXLMCommon.Downloader {
-    private let client: HubClient
-
-    init(client: HubClient = HubClient()) {
-        self.client = client
-    }
-
-    func download(
-        id: String,
-        revision: String?,
-        matching patterns: [String],
-        useLatest: Bool,
-        progressHandler: @Sendable @escaping (Progress) -> Void
-    ) async throws -> URL {
-        _ = useLatest
-        guard let repoID = Repo.ID(rawValue: id) else {
-            throw HuggingFaceIntegrationError.invalidRepositoryID(id)
-        }
-
-        return try await client.downloadSnapshot(
-            of: repoID,
-            revision: revision ?? "main",
-            matching: patterns,
-            progressHandler: { progress in
-                progressHandler(progress)
-            }
-        )
-    }
-}
-
 /// Loads a Hugging Face tokenizer from a downloaded model directory.
 struct HuggingFaceTokenizerLoader: MLXLMCommon.TokenizerLoader {
     func load(from directory: URL) async throws -> any MLXLMCommon.Tokenizer {

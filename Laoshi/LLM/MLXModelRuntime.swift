@@ -4,7 +4,7 @@ import MLXLLM
 import MLXLMCommon
 import Synchronization
 
-/// MLX-backed runtime. Downloads Hugging Face weights into the Hub cache and
+/// MLX-backed runtime. Loads verified weights from a local directory and
 /// runs Qwen on the device GPU. Do not call `load` or `generate` in the simulator.
 final class MLXModelRuntime: ModelRuntime, Sendable {
     private struct State: Sendable {
@@ -18,6 +18,7 @@ final class MLXModelRuntime: ModelRuntime, Sendable {
 
     func load(
         model: ModelChoice,
+        from directory: URL,
         progress: @escaping @Sendable (ModelLoadProgress) -> Void
     ) async throws -> TimeInterval {
         guard LLMRuntimeAvailability.isSupported else {
@@ -28,29 +29,18 @@ final class MLXModelRuntime: ModelRuntime, Sendable {
             return state.withLock { $0.lastLoadTime }
         }
 
+        if state.withLock({ $0.container }) != nil {
+            await unload()
+        }
+
         state.withLock { $0.isCancelled = false }
         Memory.cacheLimit = 20 * 1024 * 1024
 
         let started = ContinuousClock.now
-        let configuration = ModelConfiguration(
-            id: model.huggingFaceID,
-            defaultPrompt: GenerationRequest.runtimeTest.userPrompt,
-            extraEOSTokens: ["<|im_end|>"]
-        )
-
         let loaded = try await loadModelContainer(
-            from: HuggingFaceHubDownloader(),
+            from: directory,
             using: HuggingFaceTokenizerLoader(),
-            configuration: configuration,
             progress: LoadProgressHandlers(
-                download: { downloadProgress in
-                    progress(
-                        ModelLoadProgress(
-                            phase: .downloading,
-                            fractionCompleted: downloadProgress.fractionCompleted
-                        )
-                    )
-                },
                 weights: { weightProgress in
                     progress(
                         ModelLoadProgress(

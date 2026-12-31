@@ -1,34 +1,5 @@
 import Foundation
 
-enum ModelChoice: String, CaseIterable, Sendable {
-    case qwen0_5B
-    case qwen1_5B
-    // 3B may come later for 8 GB devices.
-
-    static let `default` = ModelChoice.qwen1_5B
-
-    /// Sprint 2 runtime test uses the tiny 0.5B model so it fits on a 4 GB iPad mini.
-    static let runtimeTest = ModelChoice.qwen0_5B
-
-    var huggingFaceID: String {
-        switch self {
-        case .qwen0_5B:
-            "mlx-community/Qwen2.5-0.5B-Instruct-4bit"
-        case .qwen1_5B:
-            "mlx-community/Qwen2.5-1.5B-Instruct-4bit"
-        }
-    }
-
-    var displayName: String {
-        switch self {
-        case .qwen0_5B:
-            "Qwen2.5 0.5B Instruct (4-bit)"
-        case .qwen1_5B:
-            "Qwen2.5 1.5B Instruct (4-bit)"
-        }
-    }
-}
-
 enum LLMRuntimeAvailability: Sendable {
     /// MLX needs a real Metal GPU. The iOS Simulator does not provide one.
     static var isSupported: Bool {
@@ -41,7 +12,7 @@ enum LLMRuntimeAvailability: Sendable {
 
     static let unsupportedTitle = "Run this on a real device"
     static let unsupportedMessage =
-        "MLX needs the iPhone or iPad GPU. The simulator can build and show this screen, but it cannot load or run the model. Use the iPad mini or iPhone."
+        "MLX needs the iPhone or iPad GPU. The simulator can download the model and show this screen, but it cannot load or run the weights. Use the iPhone 17 or iPad mini."
 }
 
 struct ModelLoadProgress: Sendable, Equatable {
@@ -71,17 +42,32 @@ struct GenerationRequest: Sendable, Equatable {
     var userPrompt: String
     var maxTokens: Int
 
-    static let runtimeTest = GenerationRequest(
-        systemPrompt: """
+    /// Sprint 2 used 220 tokens; short answers were often the prompt, but the cap
+    /// is raised so Teacher Colton can finish a full Chinese / pinyin / English reply.
+    static let defaultMaxTokens = 512
+
+    static let tutorSystemPrompt = """
         You are Teacher Colton, a friendly Chinese tutor. \
-        Reply in simple Chinese. Always include Chinese characters, pinyin with tone marks, and an English translation. \
-        Keep the answer short.
-        """,
+        Answer the learner in a complete reply. \
+        Always include Chinese characters, pinyin with tone marks, and an English translation. \
+        Finish every sentence. Do not stop mid-thought.
+        """
+
+    static func tutor(userPrompt: String) -> GenerationRequest {
+        GenerationRequest(
+            systemPrompt: tutorSystemPrompt,
+            userPrompt: userPrompt,
+            maxTokens: defaultMaxTokens
+        )
+    }
+
+    static let runtimeTest = GenerationRequest(
+        systemPrompt: tutorSystemPrompt,
         userPrompt: """
         Please introduce yourself in simple Chinese. \
         Include the Chinese characters, pinyin with tones, and an English translation.
         """,
-        maxTokens: 220
+        maxTokens: defaultMaxTokens
     )
 }
 
@@ -102,11 +88,11 @@ enum ModelRuntimeError: Error, LocalizedError, Equatable {
     }
 }
 
-/// On-device model download, load, and generation. Later sprints can grow this
-/// into the download manager and streaming chat runtime.
+/// On-device model load and generation. Downloads are handled by `ModelDownloadManager`.
 protocol ModelRuntime: AnyObject, Sendable {
     func load(
         model: ModelChoice,
+        from directory: URL,
         progress: @escaping @Sendable (ModelLoadProgress) -> Void
     ) async throws -> TimeInterval
 
@@ -133,9 +119,11 @@ enum ModelRuntimeFactory {
 final class SimulatorModelRuntime: ModelRuntime, Sendable {
     func load(
         model: ModelChoice,
+        from directory: URL,
         progress: @escaping @Sendable (ModelLoadProgress) -> Void
     ) async throws -> TimeInterval {
         _ = model
+        _ = directory
         _ = progress
         throw ModelRuntimeError.simulatorUnsupported
     }

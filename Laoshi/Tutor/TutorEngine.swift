@@ -45,5 +45,13 @@ final class TutorEngine {
         let trimmed = utterance.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         hanzi = trimmed
+        pinyin = ""
+        english = "Heard you. Asking Teacher Colton…"
+    }
+
+    func showAnswer(hanzi: String, pinyin: String, english: String) {
+        self.hanzi = hanzi
+        self.pinyin = pinyin
+        self.english = english
     }
 }

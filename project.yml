@@ -72,8 +72,8 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: true
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: Laoshi listens while the app is open so Teacher Colton can hear you.
-        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Laoshi uses speech recognition to understand your Chinese.
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Laoshi uses the microphone when you hold the talk button so Teacher Colton can hear your question. Audio stays on this device.
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Laoshi uses on-device speech recognition to turn your Mandarin or English into text. Audio is not sent to a server.
         INFOPLIST_KEY_NSCameraUsageDescription: Laoshi uses the camera to tell when you are looking at the tutor.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
