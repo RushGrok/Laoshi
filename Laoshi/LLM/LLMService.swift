@@ -14,6 +14,15 @@ protocol LLMService: AnyObject, Sendable {
     func unload() async
     func generate(prompt: String) -> AsyncThrowingStream<String, Error>
     func cancel()
+    /// Spoken-reply cap and MLX allocator cache. Mock runtimes ignore this.
+    func applyRuntimeLimits(maxTokens: Int, cacheLimitBytes: Int)
+}
+
+extension LLMService {
+    func applyRuntimeLimits(maxTokens: Int, cacheLimitBytes: Int) {
+        _ = maxTokens
+        _ = cacheLimitBytes
+    }
 }
 
 /// Placeholder runtime that streams a canned Chinese reply one token at a time.

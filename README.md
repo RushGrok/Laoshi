@@ -57,7 +57,7 @@ flowchart LR
 
 ## Status
 
-The download manager and the on-device MLX runtime are both in the tree. First launch downloads Qwen2.5 0.5B or 1.5B once into Application Support/LaoshiModels, then later launches stay offline. On a real iPhone or iPad, `MLXLLMService` loads the verified directory from `DownloadedModelLocator` and Laoshi replies for real. The simulator and unit tests keep using the mock. The app is beginner-first, runs on iPhone and iPad, and is always listening while open. Only the Qwen2.5 0.5B and 1.5B models ship.
+The download manager, on-device MLX runtime, voice loop, and memory are in the tree. First launch shows a skippable spoken onboarding once, then downloads Qwen2.5 0.5B or 1.5B into Application Support/LaoshiModels. Later launches stay offline. On a real iPhone or iPad, `MLXLLMService` loads the verified directory from `DownloadedModelLocator` and Laoshi replies for real. The simulator and unit tests keep using the mock. The app is beginner-first, runs on iPhone and iPad, and is always listening while open. Only the Qwen2.5 0.5B and 1.5B models ship. Thermal state and Low Power Mode can drop to 0.5B and shorten replies. See `docs/TESTFLIGHT.md` before uploading.
 
 ![Laoshi home screen with Teacher Colton](docs/screenshots/home.png)
 
@@ -72,7 +72,7 @@ The download manager and the on-device MLX runtime are both in the tree. First l
 
 1. Clone this repo and open `Laoshi.xcodeproj` in Xcode.
 2. Sign in with a free Apple ID: Xcode → Settings → Accounts, add the Apple ID.
-3. Set signing locally. Do not commit a team ID or a personal bundle ID. On this Mac, use Personal Team `RRFKNSF663` and bundle ID `com.coltonsullivan.laoshi`. Set those in the Laoshi target’s **Signing & Capabilities**, or write them into an untracked `Config/Local.xcconfig` (gitignored). `Config/Laoshi.xcconfig` optionally includes that file and otherwise keeps `DEVELOPMENT_TEAM` empty and `PRODUCT_BUNDLE_IDENTIFIER = com.example.laoshi`. If signing fails on "Increased Memory Limit", set `CODE_SIGN_ENTITLEMENTS` to `Laoshi/Laoshi-NoExtraMemory.entitlements` in `Local.xcconfig`.
+3. Set signing locally. Do not commit a team ID or a personal bundle ID. Set those in the Laoshi target’s **Signing & Capabilities**, or write them into an untracked `Config/Local.xcconfig` (gitignored). `Config/Laoshi.xcconfig` optionally includes that file and otherwise keeps `DEVELOPMENT_TEAM` empty and `PRODUCT_BUNDLE_IDENTIFIER = com.example.laoshi`. If signing fails on "Increased Memory Limit", set `CODE_SIGN_ENTITLEMENTS` to `Laoshi/Laoshi-NoExtraMemory.entitlements` in `Local.xcconfig`. TestFlight needs a paid Apple Developer Program team; a free Personal Team can still run Debug builds on your own device. See `docs/TESTFLIGHT.md`.
 4. Connect the iPhone or iPad and trust the computer if prompted.
 5. On the device, enable Developer Mode: Settings → Privacy & Security → Developer Mode, then restart when asked.
 6. Trust the developer certificate: Settings → General → VPN & Device Management.
@@ -88,8 +88,9 @@ The download manager and the on-device MLX runtime are both in the tree. First l
 5. Type or say `你好`. Laoshi should stream a real tagged reply, not the mock canned line.
 6. The metrics overlay sits at the top left and shows TTFT, tok/s, token count, and peak memory. The same numbers are logged with `os.Logger` under subsystem `com.example.laoshi`, category `llm`.
 7. While a reply is streaming, tap **Stop** or speak over Laoshi. Generation should halt and the partial text should stay.
-8. Background the app, then reopen it. The model unloads in the background and reloads when the app is active again.
-9. To use mock replies on a device, turn **Use on-device MLX model** off in Settings and relaunch. The simulator always uses the mock.
+8. Background the app, then reopen it. The model unloads in the background and reloads when the app is active again. After a couple of idle minutes in the foreground the model also unloads, and the next turn reloads it.
+9. To use mock replies on a Debug device build, turn **Use on-device MLX model** off in Settings and relaunch. Release builds hide that switch. The simulator always uses the mock.
+10. In Instruments, filter `com.example.laoshi` / `runtime` for load, generate, prefix-cache reuse, thermal policy, and idle unload.
 
 **Roadmap**
 

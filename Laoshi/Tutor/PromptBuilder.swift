@@ -62,6 +62,8 @@ struct PromptContext: Sendable, Equatable {
     var learnerUtterance: String
     /// Compact teaching-plan line from `TeachingPlan.practiceHint`. Empty skips it.
     var practiceHint: String
+    /// Hot or Low Power Mode: ask for a shorter reply instead of chopping mid-tag.
+    var shortReply: Bool
 
     init(
         level: LearnerLevel = .default,
@@ -70,7 +72,8 @@ struct PromptContext: Sendable, Equatable {
         mistakes: [PromptMistake] = [],
         history: [PromptTurn] = [],
         learnerUtterance: String,
-        practiceHint: String = ""
+        practiceHint: String = "",
+        shortReply: Bool = false
     ) {
         self.level = level
         self.model = model
@@ -79,6 +82,7 @@ struct PromptContext: Sendable, Equatable {
         self.history = history
         self.learnerUtterance = learnerUtterance
         self.practiceHint = practiceHint
+        self.shortReply = shortReply
     }
 }
 
@@ -224,9 +228,14 @@ enum PromptBuilder {
             level: context.level,
             words: words,
             mistakes: mistakes,
-            practiceHint: context.practiceHint
+            practiceHint: context.practiceHint,
+            shortReply: context.shortReply
         )
-        let user = userPrompt(utterance: context.learnerUtterance, level: context.level)
+        let user = userPrompt(
+            utterance: context.learnerUtterance,
+            level: context.level,
+            shortReply: context.shortReply
+        )
         let fewShot = usesFewShot(context.level) ? CorrectionFewShot.chosen(avoiding: mistakes) : nil
 
         var turns: [(role: String, content: String)] = []
@@ -236,7 +245,7 @@ enum PromptBuilder {
         }
         turns.append(contentsOf: history.map { turn in
             (role: turn.speaker == .learner ? "user" : "assistant",
-             content: historyContent(for: turn, level: context.level))
+             content: historyContent(for: turn, level: context.level, shortReply: context.shortReply))
         })
         turns.append((role: "user", content: user))
 
@@ -268,15 +277,18 @@ enum PromptBuilder {
         level: LearnerLevel,
         words: [PromptKnownWord],
         mistakes: [PromptMistake],
-        practiceHint: String = ""
+        practiceHint: String = "",
+        shortReply: Bool = false
     ) -> String {
+        // Stable instructions first so consecutive turns share a long token prefix.
+        // Level, memory, and the teaching plan change more often, so they come last.
         var lines: [String] = [
-            "You are Laoshi, a kind Mandarin tutor.",
-            "Level: \(level.rawValue)."
+            "You are Laoshi, a kind Mandarin tutor."
         ]
-        lines.append(contentsOf: scaffoldingLines(for: level))
+        lines.append(contentsOf: scaffoldingLines(for: level, shortReply: shortReply))
         lines.append("If the learner errs: show the correct form, explain in one short line, ask them to try again.")
         lines.append("Never shame the learner.")
+        lines.append("Level: \(level.rawValue).")
 
         if !words.isEmpty {
             let listed = words.map(formatWord).joined(separator: "; ")
@@ -293,19 +305,22 @@ enum PromptBuilder {
         return lines.joined(separator: "\n")
     }
 
-    static func userPrompt(utterance: String, level: LearnerLevel) -> String {
+    static func userPrompt(utterance: String, level: LearnerLevel, shortReply: Bool = false) -> String {
         let said = utterance.trimmingCharacters(in: .whitespacesAndNewlines)
+        let limit = shortReply
+            ? " Keep the whole reply short enough to finish every tag."
+            : ""
         switch level {
         case .beginner:
-            return "Learner: \(said)\nReply with HANZI and ENGLISH lines. If they erred, add FIX."
+            return "Learner: \(said)\nReply with HANZI and ENGLISH lines. If they erred, add FIX.\(limit)"
         case .intermediate:
-            return "Learner: \(said)\nReply with a HANZI line. If they erred, add FIX."
+            return "Learner: \(said)\nReply with a HANZI line. If they erred, add FIX.\(limit)"
         case .advanced:
-            return "Learner: \(said)\nReply with a HANZI line."
+            return "Learner: \(said)\nReply with a HANZI line.\(limit)"
         }
     }
 
-    private static func scaffoldingLines(for level: LearnerLevel) -> [String] {
+    private static func scaffoldingLines(for level: LearnerLevel, shortReply: Bool) -> [String] {
         switch level {
         case .beginner:
             return [
@@ -316,7 +331,9 @@ enum PromptBuilder {
                 "If the learner errs, also write:",
                 "FIX: <correct Chinese>",
                 "NOTE: <one short line>",
-                "Keep HANZI to one or two short sentences."
+                shortReply
+                    ? "Keep HANZI to one short sentence. Finish every tag. Do not stop mid-word."
+                    : "Keep HANZI to one or two short sentences."
             ]
         case .intermediate:
             return [
@@ -327,23 +344,27 @@ enum PromptBuilder {
                 "If the learner errs, also write:",
                 "FIX: <correct Chinese>",
                 "NOTE: <one short line>",
-                "Keep HANZI to two short sentences."
+                shortReply
+                    ? "Keep HANZI to one short sentence. Finish every tag. Do not stop mid-word."
+                    : "Keep HANZI to two short sentences."
             ]
         case .advanced:
             return [
-                "Use longer, natural Chinese.",
+                shortReply ? "Use short, natural Chinese." : "Use longer, natural Chinese.",
                 "Reply in this format:",
                 "HANZI: <characters>",
                 "Skip ENGLISH unless the learner asks.",
-                "If the learner errs, add FIX: <correct Chinese>."
-            ]
+                "If the learner errs, add FIX: <correct Chinese>.",
+                shortReply ? "Finish every tag. Do not stop mid-word." : ""
+            ].filter { !$0.isEmpty }
         }
     }
 
-    private static func historyContent(for turn: PromptTurn, level: LearnerLevel) -> String {
+    private static func historyContent(for turn: PromptTurn, level: LearnerLevel, shortReply: Bool) -> String {
         switch turn.speaker {
         case .learner:
-            return turn.hanzi
+            // Match the current-turn user block so the next prompt shares that prefix.
+            return userPrompt(utterance: turn.hanzi, level: level, shortReply: shortReply)
         case .laoshi:
             switch level {
             case .beginner:

@@ -7,8 +7,10 @@ struct TutorView: View {
     var runtime: LLMRuntimeController
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage(TutorSettings.showGenerationMetricsKey) private var showGenerationMetrics = false
     @AppStorage(TutorSettings.chineseVoiceKey) private var chineseVoiceRaw = ChineseVoice.mainland.rawValue
+    #if DEBUG
+    @AppStorage(TutorSettings.showGenerationMetricsKey) private var showGenerationMetrics = false
+    #endif
     @State private var presentedSheet: TutorSheet?
     @State private var isBreathing = false
     @State private var draft = ""
@@ -35,6 +37,7 @@ struct TutorView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 12)
 
+                #if DEBUG
                 if showGenerationMetrics {
                     GenerationMetricsOverlay(
                         metrics: tutor.metrics,
@@ -43,6 +46,7 @@ struct TutorView: View {
                     .padding(.leading, 20)
                     .padding(.top, 10)
                 }
+                #endif
             }
         }
         .sheet(item: $presentedSheet) { sheet in

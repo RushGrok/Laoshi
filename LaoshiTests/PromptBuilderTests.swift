@@ -243,12 +243,84 @@ struct PromptBuilderTests {
         #expect(built.keptHistoryTurns < 12)
     }
 
+    @Test func consecutiveTurnsShareALongStablePrefix() {
+        let first = PromptBuilder.build(
+            PromptContext(
+                level: .beginner,
+                model: .qwen1_5B,
+                knownWords: [PromptKnownWord(hanzi: "你好", pinyin: "nǐ hǎo", english: "hello")],
+                mistakes: [PromptMistake(text: "我是好", correction: "我很好")],
+                history: [],
+                learnerUtterance: "你好",
+                practiceHint: "Practice: Ask the learner to use 饿 (hungry) in a sentence."
+            )
+        )
+        let second = PromptBuilder.build(
+            PromptContext(
+                level: .beginner,
+                model: .qwen1_5B,
+                knownWords: [PromptKnownWord(hanzi: "你好", pinyin: "nǐ hǎo", english: "hello")],
+                mistakes: [PromptMistake(text: "我是好", correction: "我很好")],
+                history: [
+                    PromptTurn(speaker: .learner, hanzi: "你好"),
+                    PromptTurn(speaker: .laoshi, hanzi: "你好！", english: "Hi!")
+                ],
+                learnerUtterance: "谢谢",
+                practiceHint: "Practice: Ask the learner to use 饿 (hungry) in a sentence."
+            )
+        )
+
+        let shared = sharedPrefix(first.rendered, second.rendered)
+        #expect(shared.contains("You are Laoshi, a kind Mandarin tutor."))
+        #expect(shared.contains("Always reply in exactly this format:"))
+        #expect(shared.contains("<|im_start|>user\n我是饿<|im_end|>"))
+        #expect(shared.contains("Learner: 你好"))
+        #expect(TokenEstimator.estimate(shared) >= 80)
+        #expect(shared.count > first.rendered.count / 2)
+        #expect(first.estimatedTokens <= PromptBudget.qwen1_5B)
+        #expect(second.estimatedTokens <= PromptBudget.qwen1_5B)
+        #expect(first.system.hasPrefix("You are Laoshi, a kind Mandarin tutor."))
+        #expect(first.system.contains("Level: beginner."))
+        let levelRange = first.system.range(of: "Level: beginner.")
+        let formatRange = first.system.range(of: "Always reply in exactly this format:")
+        #expect(levelRange != nil && formatRange != nil)
+        if let levelRange, let formatRange {
+            #expect(formatRange.lowerBound < levelRange.lowerBound)
+        }
+    }
+
+    @Test func shortReplyPromptAsksToFinishEveryTag() {
+        let built = PromptBuilder.build(
+            PromptContext(
+                level: .beginner,
+                model: .qwen0_5B,
+                learnerUtterance: "你好",
+                shortReply: true
+            )
+        )
+        #expect(built.system.contains("Finish every tag"))
+        #expect(built.user.contains("short enough to finish every tag"))
+        #expect(built.estimatedTokens <= PromptBudget.qwen0_5B)
+    }
+
     @Test func tokenEstimatorCountsCjkAndSpecialTokens() {
         #expect(TokenEstimator.estimate("你好") == 2)
         #expect(TokenEstimator.estimate("<|im_start|>") == 1)
         #expect(TokenEstimator.estimate("<|im_end|>") == 1)
         #expect(TokenEstimator.estimate("hello") == 2)
         #expect(TokenEstimator.estimate("") == 0)
+    }
+
+    private func sharedPrefix(_ lhs: String, _ rhs: String) -> String {
+        var end = lhs.startIndex
+        var left = lhs.startIndex
+        var right = rhs.startIndex
+        while left < lhs.endIndex, right < rhs.endIndex, lhs[left] == rhs[right] {
+            left = lhs.index(after: left)
+            right = rhs.index(after: right)
+            end = left
+        }
+        return String(lhs[..<end])
     }
 
     private func assertFewShotAvoidsMistakes(_ built: BuiltPrompt, mistakes: [PromptMistake]) {

@@ -15,6 +15,8 @@ final class SharedAudioEngine: @unchecked Sendable {
     private let engine = AVAudioEngine()
     private var running = false
     private var tapInstalled = false
+    private var idle = false
+    private var tapBufferSize: AVAudioFrameCount = 2048
 
     var isRunning: Bool {
         queue.sync { running }
@@ -44,6 +46,18 @@ final class SharedAudioEngine: @unchecked Sendable {
         }
     }
 
+    /// Larger tap buffers when nobody has spoken for a while. Listening stays on.
+    func setIdle(_ idle: Bool) {
+        queue.async {
+            guard self.idle != idle else { return }
+            self.idle = idle
+            self.tapBufferSize = idle ? 4096 : 2048
+            if self.running {
+                self.reinstallTapLocked()
+            }
+        }
+    }
+
     private func startLocked() throws {
         if running { return }
         try configureSession()
@@ -57,17 +71,7 @@ final class SharedAudioEngine: @unchecked Sendable {
             throw SharedAudioEngineError.engineFailed
         }
 
-        if tapInstalled {
-            input.removeTap(onBus: 0)
-            tapInstalled = false
-        }
-
-        let hub = self.hub
-        input.installTap(onBus: 0, bufferSize: 2048, format: format) { @Sendable buffer, _ in
-            guard let frame = AudioFrame(copying: buffer) else { return }
-            hub.broadcast(frame)
-        }
-        tapInstalled = true
+        installTapLocked(on: input, format: format)
 
         engine.prepare()
         do {
@@ -77,6 +81,27 @@ final class SharedAudioEngine: @unchecked Sendable {
             throw SharedAudioEngineError.engineFailed
         }
         running = true
+    }
+
+    private func reinstallTapLocked() {
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { return }
+        installTapLocked(on: input, format: format)
+    }
+
+    private func installTapLocked(on input: AVAudioInputNode, format: AVAudioFormat) {
+        if tapInstalled {
+            input.removeTap(onBus: 0)
+            tapInstalled = false
+        }
+        let hub = self.hub
+        let bufferSize = tapBufferSize
+        input.installTap(onBus: 0, bufferSize: bufferSize, format: format) { @Sendable buffer, _ in
+            guard let frame = AudioFrame(copying: buffer) else { return }
+            hub.broadcast(frame)
+        }
+        tapInstalled = true
     }
 
     private func stopLocked() {

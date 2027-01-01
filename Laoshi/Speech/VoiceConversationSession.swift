@@ -26,6 +26,9 @@ final class VoiceConversationSession {
     private var greetingSpoken = false
     private var lifecycleBusy = false
     private var speechStartedAt: ContinuousClock.Instant?
+    private var lastEngagedAt: ContinuousClock.Instant = .now
+    private var audioIdle = false
+    var onRuntimeActivity: (@MainActor () -> Void)?
 
     var chineseVoice: ChineseVoice
     var speakGreetingOnStart: Bool
@@ -139,6 +142,8 @@ final class VoiceConversationSession {
 
         listenForRecognition()
         startSilenceTicker()
+        lastEngagedAt = .now
+        setAudioIdle(false)
         phase = player.isSpeaking ? .speaking : .listening
         #endif
     }
@@ -162,6 +167,7 @@ final class VoiceConversationSession {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         lastHeard = trimmed
+        noteEngagement()
 
         if phase == .speaking || phase == .generating || tutor.isGenerating || player.isSpeaking {
             if BargeIn.isFillerOnly(trimmed) {
@@ -231,6 +237,7 @@ final class VoiceConversationSession {
             if speechStartedAt == nil {
                 speechStartedAt = .now
             }
+            noteEngagement()
             maybeBargeIn(transcript: preview)
             if phase == .listening {
                 phase = .learnerSpeaking
@@ -347,9 +354,11 @@ final class VoiceConversationSession {
         silenceTask?.cancel()
         silenceTask = Task { [weak self] in
             while let self, !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(120))
+                let interval: Duration = self.audioIdle ? .milliseconds(400) : .milliseconds(120)
+                try? await Task.sleep(for: interval)
                 guard !Task.isCancelled else { return }
                 await self.tickSilence()
+                self.refreshIdleAudio()
             }
         }
     }
@@ -403,5 +412,27 @@ final class VoiceConversationSession {
 
     func bargeInFromService() {
         bargeIn()
+    }
+
+    private func noteEngagement() {
+        lastEngagedAt = .now
+        setAudioIdle(false)
+        onRuntimeActivity?()
+    }
+
+    private func refreshIdleAudio() {
+        guard usesLiveAudio, !paused else { return }
+        let idleFor = lastEngagedAt.duration(to: .now)
+        let shouldIdle = idleFor > .seconds(20)
+            && phase == .listening
+            && !player.isSpeaking
+            && !tutor.isGenerating
+        setAudioIdle(shouldIdle)
+    }
+
+    private func setAudioIdle(_ idle: Bool) {
+        guard audioIdle != idle else { return }
+        audioIdle = idle
+        audio.setIdle(idle)
     }
 }

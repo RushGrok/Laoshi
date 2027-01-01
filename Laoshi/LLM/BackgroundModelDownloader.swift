@@ -18,7 +18,7 @@ protocol ModelFileDownloading: Sendable {
 
 /// Background URLSession downloader. Survives app suspension and adopts tasks after relaunch.
 final class BackgroundModelDownloader: NSObject, ModelFileDownloading, URLSessionDownloadDelegate, @unchecked Sendable {
-    static let sessionIdentifier = "com.coltonsullivan.laoshi.model-download"
+    static let sessionIdentifier = "\(Bundle.main.bundleIdentifier ?? "com.example.laoshi").model-download"
 
     private struct State: @unchecked Sendable {
         var continuations: [Int: CheckedContinuation<DownloadTransferResult, Error>] = [:]

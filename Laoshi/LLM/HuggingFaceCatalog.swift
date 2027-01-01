@@ -23,7 +23,7 @@ struct HuggingFaceCatalog: ModelCataloging {
         }
 
         var request = URLRequest(url: url)
-        request.setValue("Laoshi/0.1 (iOS; on-device Chinese tutor)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Laoshi/1.0 (iOS; on-device Chinese tutor)", forHTTPHeaderField: "User-Agent")
         request.timeoutInterval = 30
 
         let (data, response) = try await session.data(for: request)
