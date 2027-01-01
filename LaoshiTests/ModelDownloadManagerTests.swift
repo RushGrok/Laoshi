@@ -122,8 +122,52 @@ struct ModelDownloadManagerTests {
     @Test func huggingFaceRepoIDsMatchTheShippedModels() {
         #expect(ModelChoice.qwen0_5B.huggingFaceRepoID == "mlx-community/Qwen2.5-0.5B-Instruct-4bit")
         #expect(ModelChoice.qwen1_5B.huggingFaceRepoID == "mlx-community/Qwen2.5-1.5B-Instruct-4bit")
+        #expect(ModelChoice.qwen0_5B.huggingFaceRevision == "a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3")
+        #expect(ModelChoice.qwen1_5B.huggingFaceRevision == "8b403126fc14f14cfc99bb4cfa72ecbc129ea677")
         #expect(ModelChoice.allCases.count == 2)
         #expect(ModelChoice.default == .qwen1_5B)
+    }
+
+    @Test func freeSpaceRequiresModelSizePlusSafetyMargin() {
+        let small: Int64 = 10_000_000
+        #expect(ModelStoragePolicy.requiredFreeBytes(forDownloadBytes: small) == small + 300 * 1024 * 1024)
+
+        let large: Int64 = 2_000_000_000
+        #expect(ModelStoragePolicy.requiredFreeBytes(forDownloadBytes: large) == large + 400_000_000)
+
+        let message = ModelDownloadError.insufficientStorage(needed: 1_200_000_000, available: 100).errorDescription ?? ""
+        #expect(message.contains("safety margin"))
+        #expect(message.contains("300 MB"))
+        #expect(message.contains("20%"))
+    }
+
+    @Test func relaunchAdoptsAnInFlightTaskInsteadOfStartingADuplicate() async throws {
+        let fixture = try DownloadFixture.make()
+        defer { fixture.cleanup() }
+        fixture.downloader.markInFlight("config.json")
+
+        _ = try await fixture.manager.prepare(.qwen0_5B) { _ in }
+
+        #expect(fixture.downloader.adoptedPaths == ["config.json"])
+        #expect(!fixture.downloader.startedPaths.contains("config.json"))
+        #expect(await fixture.manager.state(for: .qwen0_5B) == .ready)
+    }
+
+    @Test func relaunchPicksUpAnAlreadyFinishedOrphanPartial() async throws {
+        let fixture = try DownloadFixture.make()
+        defer { fixture.cleanup() }
+
+        let storage = ModelStorage(rootDirectory: fixture.root)
+        try storage.prepareModelDirectory(for: .qwen0_5B)
+        let orphan = storage.partialFileURL(for: .qwen0_5B, path: "config.json")
+        try FileManager.default.createDirectory(at: orphan.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fixture.payloads["config.json"]!.write(to: orphan)
+
+        _ = try await fixture.manager.prepare(.qwen0_5B) { _ in }
+
+        #expect(!fixture.downloader.startedPaths.contains("config.json"))
+        #expect(storage.fileSize(at: storage.fileURL(for: .qwen0_5B, path: "config.json")) == Int64(fixture.payloads["config.json"]!.count))
+        #expect(await fixture.manager.state(for: .qwen0_5B) == .ready)
     }
 }
 
@@ -143,6 +187,7 @@ private struct DownloadFixture {
     var manager: ModelDownloadManager
     var locator: DownloadedModelLocator
     var downloader: MockModelDownloadSession
+    var payloads: [String: Data]
 
     static func make(
         availableBytes: Int64 = 2_000_000_000,
@@ -182,7 +227,8 @@ private struct DownloadFixture {
             root: root,
             manager: manager,
             locator: DownloadedModelLocator(storage: storage),
-            downloader: downloader
+            downloader: downloader,
+            payloads: payloads
         )
     }
 

@@ -74,7 +74,7 @@ enum ModelDownloadError: Error, LocalizedError, Equatable {
         case .connectionLost:
             "The download was interrupted. Progress was saved. Tap Retry to continue."
         case .insufficientStorage(let needed, let available):
-            "Not enough free space. This model needs about \(ByteCountFormat.string(from: needed)), and this device has \(ByteCountFormat.string(from: available)) free."
+            "Not enough free space. This download needs the model size plus a safety margin of at least 300 MB or 20%, whichever is larger (about \(ByteCountFormat.string(from: needed)) total). This device has \(ByteCountFormat.string(from: available)) free."
         case .verificationFailed(let detail):
             "The download did not finish cleanly (\(detail)). Tap Retry."
         case .cancelled:
@@ -120,10 +120,14 @@ enum ByteCountFormat {
 }
 
 enum ModelStoragePolicy {
-    static let headroomBytes: Int64 = 150 * 1024 * 1024
+    static let minimumMarginBytes: Int64 = 300 * 1024 * 1024
+
+    static func safetyMarginBytes(forDownloadBytes downloadBytes: Int64) -> Int64 {
+        max(downloadBytes / 5, minimumMarginBytes)
+    }
 
     static func requiredFreeBytes(forDownloadBytes downloadBytes: Int64) -> Int64 {
-        downloadBytes + headroomBytes
+        downloadBytes + safetyMarginBytes(forDownloadBytes: downloadBytes)
     }
 }
 
@@ -145,6 +149,16 @@ extension ModelChoice {
     /// Folder name under Application Support/LaoshiModels.
     var storageFolderName: String {
         huggingFaceRepoID.split(separator: "/").last.map(String.init) ?? huggingFaceRepoID
+    }
+
+    /// Pinned mlx-community commit, looked up from the Hugging Face API.
+    var huggingFaceRevision: String {
+        switch self {
+        case .qwen0_5B:
+            "a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3"
+        case .qwen1_5B:
+            "8b403126fc14f14cfc99bb4cfa72ecbc129ea677"
+        }
     }
 
     var approximateByteCount: Int64 {

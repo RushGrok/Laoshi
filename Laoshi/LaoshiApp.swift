@@ -46,21 +46,18 @@ final class AppSession {
             usesLiveAudio: !runningTests
         )
 
-        let downloader = BackgroundModelDownloader()
-        self.backgroundDownloader = downloader
-        let downloads: ModelDownloadController
-        if let storage = try? ModelStorage.applicationSupport() {
-            let manager = ModelDownloadManager(storage: storage, downloader: downloader)
-            let locator = DownloadedModelLocator(storage: storage)
-            downloads = ModelDownloadController(manager: manager, locator: locator)
+        let storage: ModelStorage
+        if let applicationStorage = try? ModelStorage.applicationSupport() {
+            storage = applicationStorage
         } else {
             let fallbackRoot = FileManager.default.temporaryDirectory.appending(path: "LaoshiModels", directoryHint: .isDirectory)
-            let storage = ModelStorage(rootDirectory: fallbackRoot)
-            downloads = ModelDownloadController(
-                manager: ModelDownloadManager(storage: storage, downloader: downloader),
-                locator: DownloadedModelLocator(storage: storage)
-            )
+            storage = ModelStorage(rootDirectory: fallbackRoot)
         }
+        let downloader = BackgroundModelDownloader(storage: storage)
+        self.backgroundDownloader = downloader
+        let manager = ModelDownloadManager(storage: storage, downloader: downloader)
+        let locator = DownloadedModelLocator(storage: storage)
+        let downloads = ModelDownloadController(manager: manager, locator: locator)
         self.downloads = downloads
 
         BackgroundDownloadDelegate.onBackgroundEvents = { identifier, completion in

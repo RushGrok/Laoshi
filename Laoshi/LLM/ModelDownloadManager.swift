@@ -13,13 +13,13 @@ actor ModelDownloadManager {
     init(
         storage: ModelStorage,
         catalog: any ModelCataloging = HuggingFaceCatalog(),
-        downloader: any ModelFileDownloading = BackgroundModelDownloader(),
+        downloader: (any ModelFileDownloading)? = nil,
         storageChecker: (any DeviceStorageChecking)? = nil,
         reachability: any NetworkReachabilityChecking = PathNetworkReachability()
     ) {
         self.storage = storage
         self.catalog = catalog
-        self.downloader = downloader
+        self.downloader = downloader ?? BackgroundModelDownloader(storage: storage)
         self.storageChecker = storageChecker ?? VolumeStorageChecker(directory: storage.rootDirectory)
         self.reachability = reachability
         for choice in ModelChoice.allCases {
@@ -102,6 +102,18 @@ actor ModelDownloadManager {
                 }
             }
 
+            let existingPartial = storage.partialFileURL(for: choice, path: file.path)
+            if storage.fileSize(at: existingPartial) == file.size {
+                do {
+                    try ModelVerifier.verifyFile(at: existingPartial, expected: file)
+                    try storage.promotePartialFile(for: choice, path: file.path)
+                    completed += file.size
+                    continue
+                } catch {
+                    try? FileManager.default.removeItem(at: existingPartial)
+                }
+            }
+
             let resumeData = storage.loadResumeData(for: choice, path: file.path)
             let base = completed
             do {
@@ -115,11 +127,13 @@ actor ModelDownloadManager {
                 }
                 storage.clearResumeData(for: choice, path: file.path)
                 let partial = storage.partialFileURL(for: choice, path: file.path)
-                if FileManager.default.fileExists(atPath: partial.path) {
-                    try FileManager.default.removeItem(at: partial)
+                if result.fileURL.standardizedFileURL != partial.standardizedFileURL {
+                    if FileManager.default.fileExists(atPath: partial.path) {
+                        try FileManager.default.removeItem(at: partial)
+                    }
+                    try FileManager.default.createDirectory(at: partial.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try FileManager.default.moveItem(at: result.fileURL, to: partial)
                 }
-                try FileManager.default.createDirectory(at: partial.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try FileManager.default.moveItem(at: result.fileURL, to: partial)
             } catch let resume as DownloadResumeError {
                 try? storage.saveResumeData(resume.resumeData, for: choice, path: file.path)
                 setState(.failed, for: choice)

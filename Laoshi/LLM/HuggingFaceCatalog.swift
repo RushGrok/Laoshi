@@ -6,14 +6,16 @@ protocol ModelCataloging: Sendable {
 
 struct HuggingFaceCatalog: ModelCataloging {
     var session: URLSession
-    var revision: String
+    /// When nil, each model uses its pinned `huggingFaceRevision`.
+    var revisionOverride: String?
 
-    init(session: URLSession = .shared, revision: String = "main") {
+    init(session: URLSession = .shared, revisionOverride: String? = nil) {
         self.session = session
-        self.revision = revision
+        self.revisionOverride = revisionOverride
     }
 
     func snapshot(for choice: ModelChoice) async throws -> ModelSnapshot {
+        let revision = revisionOverride ?? choice.huggingFaceRevision
         let encodedID = encodePath(choice.huggingFaceRepoID)
         let encodedRevision = encodePath(revision)
         guard let url = URL(string: "https://huggingface.co/api/models/\(encodedID)/tree/\(encodedRevision)?recursive=true") else {
