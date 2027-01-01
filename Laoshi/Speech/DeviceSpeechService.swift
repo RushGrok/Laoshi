@@ -1,0 +1,37 @@
+import Foundation
+
+/// Live `SpeechService` backed by the shared conversation session.
+/// The original protocol stays in place so `MockSpeechService` still works.
+final class DeviceSpeechService: SpeechService, @unchecked Sendable {
+    private let session: ConversationSession
+
+    @MainActor
+    init(session: ConversationSession) {
+        self.session = session
+    }
+
+    func speak(_ text: String, voice: ChineseVoice) {
+        Task { @MainActor in
+            let segments = [SpokenSegment(text: text, kind: .chinese)]
+            await self.session.speakForService(segments, voice: voice)
+        }
+    }
+
+    func stopSpeaking() {
+        Task { @MainActor in
+            self.session.stopSpeakingForService()
+        }
+    }
+
+    func startListening() -> AsyncStream<String> {
+        AsyncStream { continuation in
+            continuation.finish()
+        }
+    }
+
+    func stopListening() {
+        Task { @MainActor in
+            self.session.pause()
+        }
+    }
+}

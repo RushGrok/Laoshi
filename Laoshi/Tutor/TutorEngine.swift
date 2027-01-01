@@ -116,7 +116,7 @@ final class TutorEngine {
     /// correction logging, and level adjustment.
     @discardableResult
     func handleLearnerUtterance(_ text: String) async -> LearnerTurnOutcome {
-        guard AttentionGate.shouldRespond(using: attention) else { return .ignored }
+        guard AttentionGate.shouldRespond(utterance: text, using: attention) else { return .ignored }
         guard beginTurn(text) else { return .skipped }
         await generationTask?.value
         if let lastTurnResult {

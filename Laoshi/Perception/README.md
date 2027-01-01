@@ -1,3 +1,3 @@
 # Perception
 
-Later sprints will add attention detection here: camera gaze, speaker identity, turn-taking, and the learner saying 老師 / Laoshi. `AttentionGate` is the sprint 5 stub: reply only when `AttentionService` says the learner is addressing the tutor.
+Later sprints will add camera gaze and speaker identity. `AttentionGate` replies when `AttentionService` says the learner is addressing the tutor. Saying `Laoshi`, `老师`, or `老師` always counts as addressing, including during a side conversation.
