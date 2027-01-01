@@ -79,10 +79,7 @@ struct CorrectionLoggerTests {
     }
 
     private func makeContext() throws -> ModelContext {
-        let container = try ModelContainer(
-            for: KnownWord.self, Mistake.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-        )
+        let container = try LaoshiStore.makeContainer(inMemory: true)
         return ModelContext(container)
     }
 }

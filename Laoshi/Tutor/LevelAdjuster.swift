@@ -30,6 +30,22 @@ struct LevelAdjuster: Sendable, Equatable {
         recent: [Bool],
         turnsSinceChange: Int
     ) -> LearnerLevel {
+        adjustedLevel(
+            current: current,
+            recent: recent,
+            turnsSinceChange: turnsSinceChange,
+            progress: nil
+        )
+    }
+
+    /// Same as `adjustedLevel(current:recent:turnsSinceChange:)`, with memory
+    /// stats. Recurring unresolved mistakes hold a promotion until they settle.
+    func adjustedLevel(
+        current: LearnerLevel,
+        recent: [Bool],
+        turnsSinceChange: Int,
+        progress: LearnerProgressSnapshot?
+    ) -> LearnerLevel {
         guard turnsSinceChange >= cooldownTurns else { return current }
 
         let window = Array(recent.suffix(windowSize))
@@ -37,6 +53,9 @@ struct LevelAdjuster: Sendable, Equatable {
 
         let accuracy = Double(window.filter { $0 }.count) / Double(window.count)
         if accuracy >= promoteAccuracy {
+            if let progress, progress.topMistakes.contains(where: { $0.repeatCount >= 3 }) {
+                return current
+            }
             return current.promoted()
         }
         if accuracy <= demoteAccuracy {

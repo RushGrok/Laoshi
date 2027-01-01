@@ -17,4 +17,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView(tutor: TutorEngine(llm: MockLLMService()))
+        .modelContainer(for: LaoshiSchemaV2.models, inMemory: true)
 }

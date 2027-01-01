@@ -9,10 +9,20 @@ struct LaoshiApp: App {
         restorePersistedLevel: true
     )
 
+    private let container: ModelContainer
+
+    init() {
+        do {
+            container = try LaoshiStore.makeContainer()
+        } catch {
+            fatalError("Could not open the on-device Laoshi store: \(error)")
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView(tutor: tutor)
         }
-        .modelContainer(for: [KnownWord.self, Mistake.self])
+        .modelContainer(container)
     }
 }
