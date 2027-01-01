@@ -6,7 +6,7 @@ Sprint 9 memory lives in `MemoryStore`. Pass `TeachingPlan.practiceHint` into `P
 
 ## How Voice should speak a review turn
 
-`ReviewUtterance.hanzi` is pure Chinese. Do not send the English gloss through the zh-CN voice.
+`ReviewUtterance.hanzi` is pure Chinese. Do not send the English gloss through the zh-CN voice. `VoiceConversationSession` speaks `lastReviewUtterance.spokenSegments` through `speakOrderedSegments`.
 
 Speak `spokenSegments` in array order:
 
