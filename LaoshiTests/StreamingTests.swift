@@ -185,6 +185,19 @@ struct StreamingTests {
         #expect(abs(meter.tokensPerSecond - 20) < 0.001)
     }
 
+    @Test func taggedReplyMapsOntoBubbleFields() {
+        let raw = """
+        HANZI: 你好！我是你的中文老师。
+        ENGLISH: Hi! I'm your Chinese teacher.
+        """
+        #expect(TutorEngine.streamingHanzi(from: raw) == "你好！我是你的中文老师。")
+        let caption = TutorEngine.caption(from: raw, level: .beginner)
+        #expect(caption.hanzi == "你好！我是你的中文老师。")
+        #expect(!caption.pinyin.isEmpty)
+        #expect(caption.english.contains("Chinese teacher"))
+        #expect(!caption.hanzi.contains("HANZI:"))
+    }
+
     @Test func tokenBatcherHoldsChunksUntilFlush() {
         var batcher = TokenBatcher()
         batcher.append("你")

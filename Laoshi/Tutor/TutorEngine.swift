@@ -36,6 +36,8 @@ final class TutorEngine {
     private var batcher = TokenBatcher()
     private var meter = GenerationMeter()
     private var generationStartedAt: ContinuousClock.Instant?
+    /// Raw streamed model text, which may be tagged HANZI / ENGLISH lines.
+    private var liveRaw = ""
 
     init(
         llm: any LLMService,
@@ -91,6 +93,7 @@ final class TutorEngine {
         flushTask?.cancel()
         flushTask = nil
         batcher = TokenBatcher()
+        liveRaw = ""
         clearLiveTurn()
         meter = GenerationMeter()
         meter.start()
@@ -141,7 +144,8 @@ final class TutorEngine {
     private func flushPendingTokens() {
         let chunk = batcher.flush()
         guard !chunk.isEmpty else { return }
-        liveHanzi += chunk
+        liveRaw += chunk
+        liveHanzi = Self.streamingHanzi(from: liveRaw)
         hanzi = liveHanzi
         metrics = GenerationMetricsSnapshot(meter: meter)
         bumpScroll()
@@ -152,9 +156,12 @@ final class TutorEngine {
         flushTask = nil
         flushPendingTokens()
 
-        if !liveHanzi.isEmpty {
-            if !cancelled {
-                let caption = BeginnerCaption.annotate(liveHanzi)
+        if !liveRaw.isEmpty {
+            if cancelled {
+                liveHanzi = Self.streamingHanzi(from: liveRaw)
+            } else {
+                let caption = Self.caption(from: liveRaw, level: level)
+                liveHanzi = caption.hanzi
                 livePinyin = caption.pinyin
                 liveEnglish = caption.english
             }
@@ -182,6 +189,27 @@ final class TutorEngine {
         liveHanzi = ""
         livePinyin = ""
         liveEnglish = ""
+        liveRaw = ""
+    }
+
+    /// During streaming, hide tutor-brain tags so the live bubble stays readable.
+    static func streamingHanzi(from raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.contains(TutorReplyFormat.hanziTag) else { return raw }
+        let parsed = TutorReplyParser.parse(raw)
+        return parsed.hanzi.isEmpty ? raw : parsed.hanzi
+    }
+
+    /// Map a finished model reply onto the chat bubble fields.
+    static func caption(from raw: String, level: LearnerLevel) -> TutorCaption {
+        var caption = TutorReplyPostProcessor.caption(parsing: raw)
+        if caption.english.isEmpty, level == .beginner {
+            caption.english = BeginnerCaption.annotate(caption.hanzi).english
+        }
+        if caption.pinyin.isEmpty {
+            caption.pinyin = BeginnerCaption.annotate(caption.hanzi).pinyin
+        }
+        return caption
     }
 
     private func bumpScroll() {

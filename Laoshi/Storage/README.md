@@ -1,3 +1,3 @@
 # Storage
 
-Later sprints will add SwiftData models for known words, mistakes, and review.
+SwiftData models: `KnownWord` and `Mistake`. `CorrectionLogger` records mistakes and updates known words. TutorEngine wiring comes later.
