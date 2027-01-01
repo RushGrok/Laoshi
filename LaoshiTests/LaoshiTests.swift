@@ -83,10 +83,7 @@ struct LaoshiTests {
     }
 
     @Test func knownWordHanziStaysUnique() throws {
-        let container = try ModelContainer(
-            for: KnownWord.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-        )
+        let container = try LaoshiStore.makeContainer(inMemory: true)
         let context = ModelContext(container)
 
         context.insert(KnownWord(hanzi: "你好", pinyin: "nǐ hǎo", english: "hello"))

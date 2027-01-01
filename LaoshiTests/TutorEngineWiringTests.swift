@@ -237,10 +237,7 @@ struct TutorEngineWiringTests {
         adjuster: LevelAdjuster = LevelAdjuster(),
         attention: MockAttentionService = MockAttentionService()
     ) throws -> Env {
-        let container = try ModelContainer(
-            for: KnownWord.self, Mistake.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-        )
+        let container = try LaoshiStore.makeContainer(inMemory: true)
         let context = ModelContext(container)
         let suite = "laoshi.wiring.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!

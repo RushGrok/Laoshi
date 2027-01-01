@@ -49,6 +49,63 @@ struct CorrectionLoggerTests {
         #expect(words.first?.hanzi == "你好")
         #expect(words.first?.timesSeen == 2)
         #expect(words.first?.timesCorrect == 2)
+        #expect(words.first?.repetitions == 1)
+        #expect(words.first?.intervalDays == 1)
+    }
+
+    @Test func repeatingAWordInOneSessionDoesNotPushTheIntervalOut() throws {
+        let context = try makeContext()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let word = WordAttempt(hanzi: "你好", pinyin: "nǐ hǎo", english: "hello", correct: true)
+
+        for _ in 0..<4 {
+            try CorrectionLogger.recordWord(word, in: context, now: now)
+        }
+        try context.save()
+
+        let stored = try CorrectionLogger.fetchWord(hanzi: "你好", in: context)
+        #expect(stored?.timesSeen == 4)
+        #expect(stored?.timesCorrect == 4)
+        #expect(stored?.repetitions == 1)
+        #expect(stored?.intervalDays == 1)
+    }
+
+    @Test func conversationLapsesAtMostOncePerDay() throws {
+        let context = try makeContext()
+        let calendar = Calendar.current
+        let morning = Date(timeIntervalSince1970: 1_800_000_000)
+        let later = morning.addingTimeInterval(3_600)
+        context.insert(
+            KnownWord(
+                hanzi: "饿",
+                pinyin: "è",
+                english: "hungry",
+                timesSeen: 2,
+                timesCorrect: 2,
+                lastSeen: morning.addingTimeInterval(-86_400),
+                intervalDays: 6,
+                dueDate: morning.addingTimeInterval(86_400),
+                repetitions: 2
+            )
+        )
+        try context.save()
+
+        try CorrectionLogger.recordWord(
+            WordAttempt(hanzi: "饿", correct: false),
+            in: context,
+            now: morning
+        )
+        try CorrectionLogger.recordWord(
+            WordAttempt(hanzi: "饿", correct: false),
+            in: context,
+            now: later
+        )
+        try context.save()
+
+        let stored = try CorrectionLogger.fetchWord(hanzi: "饿", in: context)
+        #expect(stored?.lapses == 1)
+        #expect(stored?.timesSeen == 4)
+        #expect(calendar.isDate(stored?.lastLapseAt ?? .distantPast, inSameDayAs: morning))
     }
 
     @Test func incorrectWordIncrementsSeenWithoutRaisingCorrect() throws {
@@ -79,10 +136,7 @@ struct CorrectionLoggerTests {
     }
 
     private func makeContext() throws -> ModelContext {
-        let container = try ModelContainer(
-            for: KnownWord.self, Mistake.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-        )
+        let container = try LaoshiStore.makeContainer(inMemory: true)
         return ModelContext(container)
     }
 }

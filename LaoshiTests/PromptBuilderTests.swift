@@ -165,6 +165,19 @@ struct PromptBuilderTests {
         #expect(built.system.contains("ask them to try again"))
     }
 
+    @Test func practiceHintFromTheTeachingPlanAppearsInTheSystemPrompt() {
+        let built = PromptBuilder.build(
+            PromptContext(
+                level: .beginner,
+                model: .qwen0_5B,
+                learnerUtterance: "你好",
+                practiceHint: "Practice: Ask the learner to use 饿 (hungry) in a sentence."
+            )
+        )
+        #expect(built.system.contains("Practice: Ask the learner to use 饿 (hungry) in a sentence."))
+        #expect(built.estimatedTokens <= PromptBudget.qwen0_5B)
+    }
+
     @Test func fewShotNeverCopiesALoggedMistake() {
         let mistakes = [
             PromptMistake(text: "我是好", correction: "我很好"),

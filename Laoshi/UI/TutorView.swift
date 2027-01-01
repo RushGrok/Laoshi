@@ -4,7 +4,7 @@ struct TutorView: View {
     @Bindable var tutor: TutorEngine
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @AppStorage(TutorSettings.showGenerationMetricsKey) private var showGenerationMetrics = false
-    @State private var showSettings = false
+    @State private var presentedSheet: TutorSheet?
     @State private var isBreathing = false
     @State private var draft = ""
     @FocusState private var inputFocused: Bool
@@ -40,8 +40,15 @@ struct TutorView: View {
                 }
             }
         }
-        .sheet(isPresented: $showSettings) {
-            SettingsView()
+        .sheet(item: $presentedSheet) { sheet in
+            switch sheet {
+            case .settings:
+                SettingsView()
+            case .history:
+                HistoryView()
+            case .progress:
+                ProgressStatsView()
+            }
         }
         .onAppear {
             withAnimation(.easeInOut(duration: 2.6).repeatForever(autoreverses: true)) {
@@ -63,20 +70,20 @@ struct TutorView: View {
     }
 
     private var header: some View {
-        HStack {
+        HStack(spacing: 10) {
             Spacer()
-            Button {
-                showSettings = true
-            } label: {
-                Image(systemName: "gearshape.fill")
-                    .font(.title3)
-                    .foregroundStyle(Color(red: 0.22, green: 0.38, blue: 0.58))
-                    .padding(10)
-                    .background(.white.opacity(0.55), in: Circle())
+            headerButton("clock.arrow.circlepath", label: "History") {
+                presentedSheet = .history
             }
-            .accessibilityLabel("Settings")
+            headerButton("chart.bar.fill", label: "Progress") {
+                presentedSheet = .progress
+            }
+            headerButton("gearshape.fill", label: "Settings") {
+                presentedSheet = .settings
+            }
         }
         .padding(.horizontal, 20)
+        .zIndex(1)
     }
 
     private func stackedContent(isPad: Bool) -> some View {
@@ -115,6 +122,17 @@ struct TutorView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    private func headerButton(_ systemName: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.title3)
+                .foregroundStyle(Color(red: 0.22, green: 0.38, blue: 0.58))
+                .padding(10)
+                .background(.white.opacity(0.55), in: Circle())
+        }
+        .accessibilityLabel(label)
+    }
+
     private var teacherName: some View {
         Text("Teacher Colton")
             .font(.title3.weight(.semibold))
@@ -134,6 +152,8 @@ struct TutorView: View {
             }
             .shadow(color: Color(red: 0.20, green: 0.38, blue: 0.58).opacity(0.22), radius: 18, y: 10)
             .scaleEffect(isBreathing ? 1.018 : 1.0)
+            .clipped()
+            .allowsHitTesting(false)
             .accessibilityLabel("Teacher Colton")
     }
 
@@ -231,6 +251,14 @@ struct TutorView: View {
         inputFocused = false
         Task { await tutor.handleLearnerUtterance(text) }
     }
+}
+
+private enum TutorSheet: String, Identifiable {
+    case settings
+    case history
+    case progress
+
+    var id: String { rawValue }
 }
 
 #Preview {
