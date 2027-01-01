@@ -75,9 +75,11 @@ struct PromptBuilderTests {
     }
 
     @Test func halfBillionBudgetIsSmallerThanOnePointFive() {
-        #expect(PromptBuilder.tokenBudget(for: .qwen0_5B) < PromptBuilder.tokenBudget(for: .qwen1_5B))
-        #expect(PromptBuilder.tokenBudget(for: .qwen0_5B) == 384)
-        #expect(PromptBuilder.tokenBudget(for: .qwen1_5B) == 768)
+        #expect(PromptBudget.qwen0_5B < PromptBudget.qwen1_5B)
+        #expect(PromptBuilder.tokenBudget(for: .qwen0_5B) == PromptBudget.qwen0_5B)
+        #expect(PromptBuilder.tokenBudget(for: .qwen1_5B) == PromptBudget.qwen1_5B)
+        #expect(PromptBudget.qwen0_5B == 640)
+        #expect(PromptBudget.qwen1_5B == 768)
     }
 
     @Test func builtPromptsStayInsideTheModelBudget() {
@@ -99,7 +101,7 @@ struct PromptBuilderTests {
         #expect(built.keptHistoryTurns <= 4)
         #expect(!built.rendered.contains("历史句子0"))
         #expect(built.rendered.contains("当前这句"))
-        #expect(built.estimatedTokens <= 384)
+        #expect(built.estimatedTokens <= PromptBudget.qwen0_5B)
     }
 
     @Test func halfBillionKeepsFewerContextItemsThanOnePointFive() {
@@ -224,7 +226,7 @@ struct PromptBuilderTests {
         let built = PromptBuilder.build(crowdedContext(model: .qwen0_5B))
         #expect(built.fewShotLearner == CorrectionFewShot.primary.learner)
         #expect(built.rendered.contains("FIX: 我饿了"))
-        #expect(built.estimatedTokens <= 384)
+        #expect(built.estimatedTokens <= PromptBudget.qwen0_5B)
         #expect(built.keptHistoryTurns < 12)
     }
 

@@ -153,12 +153,7 @@ struct CorrectionFewShot: Sendable, Equatable {
 /// Builds compact tutor prompts for Qwen2.5-Instruct 0.5B and 1.5B.
 enum PromptBuilder {
     static func tokenBudget(for model: ModelChoice) -> Int {
-        switch model {
-        case .qwen0_5B:
-            return 384
-        case .qwen1_5B:
-            return 768
-        }
+        PromptBudget.tokens(for: model)
     }
 
     static func build(_ context: PromptContext) -> BuiltPrompt {

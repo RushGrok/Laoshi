@@ -13,6 +13,7 @@
 		20B0355E9554D5D019C90B33 /* LaoshiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7198F82F7096028E8D272E8 /* LaoshiApp.swift */; };
 		26D7568440361EE4AFE9D6CE /* AttentionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6075FD610DC5FEACFCB1B172 /* AttentionService.swift */; };
 		3128EF96606E4CCB69DB5639 /* PromptBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354028526662BB770F5E6985 /* PromptBuilderTests.swift */; };
+		33CF3C06B3557AAE669EE44D /* PromptBudget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B8DF00A7A9E7B0765D195DD /* PromptBudget.swift */; };
 		39AF48BD10F793E2240CBD3E /* ToneErrorTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2D9717AC734C73828F977B7 /* ToneErrorTracker.swift */; };
 		3E249D3D33E45B5C54B3A665 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C3D6AB54E70D8D1F582CBE8 /* SettingsView.swift */; };
 		415FA1DEE099FDE7079F5245 /* CorrectionLoggerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BC149C79BD680FC5B81041F /* CorrectionLoggerTests.swift */; };
@@ -57,6 +58,7 @@
 		3BB198C8ADC0B2F7D67D0FE0 /* LaoshiTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LaoshiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3D7B0915594173C956226B17 /* TutorReply.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorReply.swift; sourceTree = "<group>"; };
 		490787AF27513EB513A3192F /* CorrectionLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CorrectionLogger.swift; sourceTree = "<group>"; };
+		4B8DF00A7A9E7B0765D195DD /* PromptBudget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptBudget.swift; sourceTree = "<group>"; };
 		4D908712851FCB5089803115 /* AttentionGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionGate.swift; sourceTree = "<group>"; };
 		6075FD610DC5FEACFCB1B172 /* AttentionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionService.swift; sourceTree = "<group>"; };
 		6C3D6AB54E70D8D1F582CBE8 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -132,6 +134,7 @@
 			children = (
 				92FD3D00202FEE6911E74CDE /* LevelAdjuster.swift */,
 				75127D93B98B6BEAE19984E6 /* PinyinGenerator.swift */,
+				4B8DF00A7A9E7B0765D195DD /* PromptBudget.swift */,
 				3663D3C774486A5B81F67F33 /* PromptBuilder.swift */,
 				6DCF499798C2E558466E498B /* README.md */,
 				2D50640BA8C162B33AD3842D /* ScriptConverter.swift */,
@@ -327,6 +330,7 @@
 				4F10C1448AEB99883D67AD94 /* Mistake.swift in Sources */,
 				BA6B2D26CD1E37FF4E1AF2FC /* MockStructuredReply.swift in Sources */,
 				E80DF49221190358C50584AE /* PinyinGenerator.swift in Sources */,
+				33CF3C06B3557AAE669EE44D /* PromptBudget.swift in Sources */,
 				6CF16D7A44B3B1FC26095644 /* PromptBuilder.swift in Sources */,
 				A459EA8348AA4976372D74BC /* ScriptConverter.swift in Sources */,
 				3E249D3D33E45B5C54B3A665 /* SettingsView.swift in Sources */,
