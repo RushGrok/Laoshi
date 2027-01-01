@@ -4,7 +4,10 @@ import Testing
 
 struct LaoshiTests {
     @Test func mockLLMStreamsNonEmptyReply() async throws {
-        let llm = MockLLMService()
+        let llm = MockLLMService(
+            firstTokenDelay: .milliseconds(5),
+            tokenDelay: .milliseconds(1)
+        )
         try await llm.load(model: .default)
 
         var tokens: [String] = []
@@ -18,7 +21,10 @@ struct LaoshiTests {
     }
 
     @Test func mockLLMStreamsAgainAfterCancel() async throws {
-        let llm = MockLLMService()
+        let llm = MockLLMService(
+            firstTokenDelay: .milliseconds(5),
+            tokenDelay: .milliseconds(1)
+        )
         try await llm.load(model: .default)
         llm.cancel()
 
@@ -28,6 +34,16 @@ struct LaoshiTests {
         }
 
         #expect(!tokens.isEmpty)
+        #expect(tokens.joined().contains("你好"))
+    }
+
+    @Test func cannedReplyMatchesHiAsAWholeWord() {
+        let greeting = "你好！我是你的中文老师。今天我们慢慢说，好吗？"
+        #expect(MockLLMService.cannedReply(for: "hi") == greeting)
+        #expect(MockLLMService.cannedReply(for: "Hi!") == greeting)
+        #expect(MockLLMService.cannedReply(for: "this") != greeting)
+        #expect(MockLLMService.cannedReply(for: "Chinese") != greeting)
+        #expect(MockLLMService.cannedReply(for: "this is Chinese") != greeting)
     }
 
     @Test @MainActor func greetSetsCaption() {
@@ -42,16 +58,23 @@ struct LaoshiTests {
         #expect(tutor.hanzi == "你好！")
         #expect(tutor.pinyin == "Nǐ hǎo!")
         #expect(tutor.english == "Hi!")
+        #expect(tutor.messages.count == 1)
+        #expect(tutor.messages[0].speaker == .laoshi)
+        #expect(tutor.messages[0].pinyin == "Nǐ hǎo!")
+        #expect(tutor.messages[0].english == "Hi!")
     }
 
     @Test @MainActor func ignoresSpeechDuringSideConversation() {
         let attention = MockAttentionService(state: .sideConversation)
         let tutor = TutorEngine(llm: MockLLMService(), attention: attention)
         let greeting = tutor.hanzi
+        let count = tutor.messages.count
 
         tutor.handleSpeech("今天天氣很好")
 
         #expect(tutor.hanzi == greeting)
+        #expect(tutor.messages.count == count)
+        #expect(!tutor.isGenerating)
     }
 
     @Test func knownWordHanziStaysUnique() throws {

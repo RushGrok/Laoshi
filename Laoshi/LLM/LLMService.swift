@@ -24,6 +24,31 @@ final class MockLLMService: LLMService, Sendable {
     }
 
     private let state = Mutex(State())
+    private let firstTokenDelay: Duration
+    private let tokenDelay: Duration
+
+    init(
+        firstTokenDelay: Duration = MockLLMService.defaultFirstTokenDelay,
+        tokenDelay: Duration = MockLLMService.defaultTokenDelay
+    ) {
+        self.firstTokenDelay = firstTokenDelay
+        self.tokenDelay = tokenDelay
+    }
+
+    /// App defaults mimic a small on-device model so streaming is visible.
+    static var defaultFirstTokenDelay: Duration {
+        if ProcessInfo.processInfo.arguments.contains("-slowMockStream") {
+            return .milliseconds(450)
+        }
+        return .milliseconds(240)
+    }
+
+    static var defaultTokenDelay: Duration {
+        if ProcessInfo.processInfo.arguments.contains("-slowMockStream") {
+            return .milliseconds(90)
+        }
+        return .milliseconds(48)
+    }
 
     func load(model: ModelChoice) async throws {
         state.withLock { state in
@@ -44,15 +69,26 @@ final class MockLLMService: LLMService, Sendable {
             state.withLock { state in
                 state.isCancelled = false
             }
-            let reply = Self.cannedReply(for: prompt)
+            let reply = Self.tokenize(Self.cannedReply(for: prompt))
+            let firstDelay = firstTokenDelay
+            let delay = tokenDelay
             let task = Task {
-                for token in reply {
+                for (index, token) in reply.enumerated() {
+                    if Task.isCancelled || self.isCancelled {
+                        continuation.finish()
+                        return
+                    }
+                    do {
+                        try await Task.sleep(for: index == 0 ? firstDelay : delay)
+                    } catch {
+                        continuation.finish()
+                        return
+                    }
                     if Task.isCancelled || self.isCancelled {
                         continuation.finish()
                         return
                     }
                     continuation.yield(token)
-                    try? await Task.sleep(for: .milliseconds(80))
                 }
                 continuation.finish()
             }
@@ -74,8 +110,31 @@ final class MockLLMService: LLMService, Sendable {
         }
     }
 
-    private static func cannedReply(for prompt: String) -> [String] {
-        _ = prompt
-        return ["你", "好", "！", "…"]
+    static func cannedReply(for prompt: String) -> String {
+        let trimmed = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.contains("你好") || Self.containsWholeWord(trimmed, "hello")
+            || Self.containsWholeWord(trimmed, "hi")
+        {
+            return "你好！我是你的中文老师。今天我们慢慢说，好吗？"
+        }
+        if trimmed.contains("谢谢") || Self.containsWholeWord(trimmed, "thank")
+            || Self.containsWholeWord(trimmed, "thanks")
+        {
+            return "很好！请再说一次，好吗？"
+        }
+        if trimmed.isEmpty {
+            return "没关系，慢慢来。请跟我读：你好。"
+        }
+        return "我听懂了。我们继续练习吧。你想说什么？"
+    }
+
+    static func tokenize(_ text: String) -> [String] {
+        text.map { String($0) }
+    }
+
+    /// Matches an English word on letter boundaries so "hi" does not hit "this" or "Chinese".
+    static func containsWholeWord(_ text: String, _ word: String) -> Bool {
+        let pattern = "\\b\(NSRegularExpression.escapedPattern(for: word))\\b"
+        return text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
     }
 }
