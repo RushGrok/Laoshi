@@ -56,7 +56,7 @@ struct TutorView: View {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
-                Task { await conversation.resume() }
+                Task { await conversation.start() }
             case .background:
                 conversation.pause()
             default:

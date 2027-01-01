@@ -24,6 +24,7 @@ final class ConversationSession {
     private var started = false
     private var paused = false
     private var greetingSpoken = false
+    private var lifecycleBusy = false
 
     var chineseVoice: ChineseVoice
     var speakGreetingOnStart: Bool
@@ -87,6 +88,10 @@ final class ConversationSession {
     }
 
     func resume() async {
+        guard !lifecycleBusy else { return }
+        lifecycleBusy = true
+        defer { lifecycleBusy = false }
+
         paused = false
         if !usesLiveAudio {
             phase = .listening
@@ -100,8 +105,14 @@ final class ConversationSession {
         }
         permissionMessage = nil
 
+        #if targetEnvironment(simulator)
+        // Simulator Core Audio can abort while starting a play-and-record engine.
+        // Keep the transcript and typed chat usable; voice needs a real device.
+        permissionMessage = "Voice listening needs a real iPhone or iPad. You can still type."
+        phase = .listening
+        #else
         do {
-            try audio.start()
+            try await audio.start()
         } catch {
             permissionMessage = "The microphone could not start."
             phase = .idle
@@ -128,6 +139,7 @@ final class ConversationSession {
         listenForRecognition()
         startSilenceTicker()
         phase = player.isSpeaking ? .speaking : .listening
+        #endif
     }
 
     func stop() {

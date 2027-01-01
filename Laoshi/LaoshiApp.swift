@@ -26,6 +26,11 @@ final class AppSession {
             restorePersistedLevel: true
         )
         self.tutor = tutor
-        self.conversation = ConversationSession(tutor: tutor)
+        let runningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        self.conversation = ConversationSession(
+            tutor: tutor,
+            speakGreetingOnStart: !runningTests,
+            usesLiveAudio: !runningTests
+        )
     }
 }

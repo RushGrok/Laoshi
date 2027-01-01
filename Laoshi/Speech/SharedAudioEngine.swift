@@ -7,25 +7,49 @@ enum SharedAudioEngineError: Error, Equatable {
 }
 
 /// One `AVAudioEngine` mic session for recognition, barge-in, and later pitch tracking.
-@MainActor
-final class SharedAudioEngine {
+/// Start/stop run off the main thread so Core Audio cannot deadlock the UI.
+final class SharedAudioEngine: @unchecked Sendable {
     let hub = AudioFrameHub()
 
+    private let queue = DispatchQueue(label: "laoshi.audio.engine")
     private let engine = AVAudioEngine()
     private var running = false
     private var tapInstalled = false
 
-    var isRunning: Bool { running }
+    var isRunning: Bool {
+        queue.sync { running }
+    }
 
     /// Subscribe to raw input frames. Safe to call before or after `start()`.
     func buffers() -> AsyncStream<AudioFrame> {
         hub.subscribe()
     }
 
-    func start() throws {
+    func start() async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            queue.async {
+                do {
+                    try self.startLocked()
+                    continuation.resume()
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+
+    func stop() {
+        queue.async {
+            self.stopLocked()
+        }
+    }
+
+    private func startLocked() throws {
         if running { return }
         try configureSession()
+        #if !targetEnvironment(simulator)
         try enableVoiceProcessing()
+        #endif
 
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
@@ -49,13 +73,13 @@ final class SharedAudioEngine {
         do {
             try engine.start()
         } catch {
-            stop()
+            stopLocked()
             throw SharedAudioEngineError.engineFailed
         }
         running = true
     }
 
-    func stop() {
+    private func stopLocked() {
         if tapInstalled {
             engine.inputNode.removeTap(onBus: 0)
             tapInstalled = false
@@ -81,7 +105,6 @@ final class SharedAudioEngine {
         if !input.isVoiceProcessingEnabled {
             try input.setVoiceProcessingEnabled(true)
         }
-        // Keep AGC on for conversation, but leave pitch usable for sprint 8.
         input.isVoiceProcessingAGCEnabled = true
         input.isVoiceProcessingBypassed = false
     }
