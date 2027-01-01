@@ -44,6 +44,49 @@ struct BargeInTests {
         #expect(action == .none)
     }
 
+    @Test func fillerBackchannelDoesNotInterrupt() {
+        for filler in ["嗯", "对", "哦", "好", "uh", "um", "OK"] {
+            let action = BargeIn.action(
+                phase: .speaking,
+                heardSpeech: true,
+                transcript: filler,
+                spokenText: "你好！我是你的中文老师。",
+                speechDuration: .milliseconds(800)
+            )
+            #expect(action == .none, "Filler \(filler) should not interrupt")
+        }
+    }
+
+    @Test func realInterruptionStopsPlayback() {
+        let action = BargeIn.action(
+            phase: .speaking,
+            heardSpeech: true,
+            transcript: "等一下",
+            spokenText: "你好！我是你的中文老师。"
+        )
+        #expect(action == .stopSpeakingAndCancelGeneration)
+    }
+
+    @Test func oneCharacterNeedsSustainedSpeech() {
+        let brief = BargeIn.action(
+            phase: .speaking,
+            heardSpeech: true,
+            transcript: "等",
+            spokenText: "你好！",
+            speechDuration: .milliseconds(120)
+        )
+        #expect(brief == .none)
+
+        let sustained = BargeIn.action(
+            phase: .speaking,
+            heardSpeech: true,
+            transcript: "等",
+            spokenText: "你好！",
+            speechDuration: .milliseconds(400)
+        )
+        #expect(sustained == .stopSpeakingAndCancelGeneration)
+    }
+
     @Test @MainActor func conversationSessionBargeInStopsSpeechAndGeneration() async throws {
         let llm = MockLLMService(
             firstTokenDelay: .milliseconds(30),
@@ -71,6 +114,10 @@ struct BargeInTests {
         try await waitUntil(timeout: .seconds(2)) {
             tutor.liveHanzi.count >= 2
         }
+
+        await session.ingest(.partial("嗯"))
+        #expect(player.stopCount == 0)
+        #expect(player.isSpeaking)
 
         await session.ingest(.partial("等一下老师"))
         #expect(player.stopCount >= 1)

@@ -6,13 +6,21 @@ final class MockSpeechPlayer: SpeechPlaying {
     var isSpeaking = false
     var spokenText = ""
     private(set) var spokenSegments: [SpokenSegment] = []
+    private(set) var spokenVoices: [String] = []
     private(set) var stopCount = 0
     var holdSpeech = false
 
     func speak(_ segments: [SpokenSegment], chineseVoice: ChineseVoice, rate: Float) async {
-        _ = chineseVoice
         _ = rate
         spokenSegments.append(contentsOf: segments)
+        spokenVoices.append(contentsOf: segments.map { segment in
+            switch segment.language {
+            case .chinese:
+                chineseVoice.rawValue
+            case .english:
+                SpokenLanguage.english.rawValue
+            }
+        })
         spokenText = segments.last?.text ?? ""
         isSpeaking = true
         if holdSpeech {

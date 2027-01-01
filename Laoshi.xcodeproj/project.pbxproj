@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		02C06D08AF542530F59C5B7C /* TutorReplyPostProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3147A901ACB2FDD8B870EE2 /* TutorReplyPostProcessor.swift */; };
 		04E59895AE29872401EB602A /* LegacySpeechRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6E0EB04147DA6335BAAD36C /* LegacySpeechRecognizer.swift */; };
+		0F599E577FD72504BBE3A749 /* ReviewSpeechTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9847172B1D4E8052EA59948 /* ReviewSpeechTests.swift */; };
 		17B366292E36136F676C14B8 /* LLMService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EC140351F6547A1156BCE29 /* LLMService.swift */; };
 		1CD4021B63A49D79937D2995 /* DeviceSpeechService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3446581AF6C2B565B453A1F /* DeviceSpeechService.swift */; };
 		203ECF8EC1C7FBB9A6AAA838 /* CorrectionLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 490787AF27513EB513A3192F /* CorrectionLogger.swift */; };
@@ -122,6 +123,7 @@
 		B3446581AF6C2B565B453A1F /* DeviceSpeechService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceSpeechService.swift; sourceTree = "<group>"; };
 		B5C1890887151E1D2D21506D /* BargeIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BargeIn.swift; sourceTree = "<group>"; };
 		B7C6EBDD29633A2F3FE58DD9 /* GenerationMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenerationMetrics.swift; sourceTree = "<group>"; };
+		B9847172B1D4E8052EA59948 /* ReviewSpeechTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewSpeechTests.swift; sourceTree = "<group>"; };
 		BA4A38A85FBFE8793019ECE5 /* Mistake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mistake.swift; sourceTree = "<group>"; };
 		BD6940DAA08CBA0E8E877450 /* TutorEngineWiringTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorEngineWiringTests.swift; sourceTree = "<group>"; };
 		C16DA7F4D9F4FF0E68DF18CF /* TokenEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenEstimator.swift; sourceTree = "<group>"; };
@@ -255,6 +257,7 @@
 				C265FC57866CF1A5FE23A832 /* LevelAdjusterTests.swift */,
 				354028526662BB770F5E6985 /* PromptBuilderTests.swift */,
 				8F3E7C67AEC2962F62301A34 /* ReplyPostProcessorTests.swift */,
+				B9847172B1D4E8052EA59948 /* ReviewSpeechTests.swift */,
 				105DDF37CCC536F179C0C7EA /* SpokenReplyPlannerTests.swift */,
 				945D29138503AADE1BBF2F32 /* StreamingTests.swift */,
 				689A70970132CA291CD2BE55 /* TurnTakingTests.swift */,
@@ -396,6 +399,7 @@
 				E96EF614DDA847300EAE1080 /* LevelAdjusterTests.swift in Sources */,
 				3128EF96606E4CCB69DB5639 /* PromptBuilderTests.swift in Sources */,
 				B503EAC0CD6A0F663D16643E /* ReplyPostProcessorTests.swift in Sources */,
+				0F599E577FD72504BBE3A749 /* ReviewSpeechTests.swift in Sources */,
 				AEFF092CC96DF0FF0B1C9043 /* SpokenReplyPlannerTests.swift in Sources */,
 				EFABC836CFF0391971101AE8 /* StreamingTests.swift in Sources */,
 				35A013FDE39486D3C7003620 /* TurnTakingTests.swift in Sources */,

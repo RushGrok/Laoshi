@@ -26,8 +26,8 @@ struct SpokenReplyPlannerTests {
         let chunk = SpeakableChunk(hanzi: "你好！", english: "Hi!", index: 0)
         let segments = SpokenReplyPlanner.segments(for: chunk, level: .beginner)
         #expect(segments == [
-            SpokenSegment(text: "你好！", kind: .chinese),
-            SpokenSegment(text: "Hi!", kind: .english)
+            SpokenSegment(language: .chinese, text: "你好！"),
+            SpokenSegment(language: .english, text: "Hi!")
         ])
     }
 
@@ -35,7 +35,7 @@ struct SpokenReplyPlannerTests {
         let chunk = SpeakableChunk(hanzi: "今天我们慢慢说。", english: "Let's speak slowly today.", index: 1)
         let segments = SpokenReplyPlanner.segments(for: chunk, level: .intermediate)
         #expect(segments == [
-            SpokenSegment(text: "今天我们慢慢说。", kind: .chinese)
+            SpokenSegment(language: .chinese, text: "今天我们慢慢说。")
         ])
     }
 

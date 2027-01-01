@@ -92,8 +92,8 @@ struct AttentionVoiceTests {
 
         #expect(tutor.messages.contains { $0.speaker == .learner })
         #expect(!player.spokenSegments.isEmpty)
-        #expect(player.spokenSegments.contains { $0.kind == .chinese })
-        #expect(player.spokenSegments.contains { $0.kind == .english })
+        #expect(player.spokenSegments.contains { $0.language == .chinese })
+        #expect(player.spokenSegments.contains { $0.language == .english })
     }
 
     @Test @MainActor func addressingLearnerTurnSpeaksSentenceChunks() async throws {
@@ -113,8 +113,8 @@ struct AttentionVoiceTests {
 
         await session.handleRecognizedUtterance("你好")
 
-        let chinese = player.spokenSegments.filter { $0.kind == .chinese }.map(\.text)
+        let chinese = player.spokenSegments.filter { $0.language == .chinese }.map(\.text)
         #expect(chinese.contains("你好！") || chinese.contains { $0.contains("中文老师") })
-        #expect(player.spokenSegments.contains { $0.kind == .english })
+        #expect(player.spokenSegments.contains { $0.language == .english })
     }
 }

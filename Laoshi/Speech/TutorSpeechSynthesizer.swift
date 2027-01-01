@@ -37,12 +37,12 @@ final class TutorSpeechSynthesizer: NSObject, SpeechPlaying, AVSpeechSynthesizer
             utterance.pitchMultiplier = 1.0
             utterance.preUtteranceDelay = 0.02
             utterance.postUtteranceDelay = 0.04
-            switch segment.kind {
+            switch segment.language {
             case .chinese:
                 utterance.voice = VoiceCatalog.bestVoice(language: chineseVoice.rawValue)
-                    ?? VoiceCatalog.bestVoice(language: "zh-CN")
+                    ?? VoiceCatalog.bestVoice(language: SpokenLanguage.chinese.rawValue)
             case .english:
-                utterance.voice = VoiceCatalog.bestVoice(language: "en-US")
+                utterance.voice = VoiceCatalog.bestVoice(language: SpokenLanguage.english.rawValue)
             }
             pending += 1
             currentText = segment.text

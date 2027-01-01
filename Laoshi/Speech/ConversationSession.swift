@@ -25,6 +25,7 @@ final class ConversationSession {
     private var paused = false
     private var greetingSpoken = false
     private var lifecycleBusy = false
+    private var speechStartedAt: ContinuousClock.Instant?
 
     var chineseVoice: ChineseVoice
     var speakGreetingOnStart: Bool
@@ -163,6 +164,9 @@ final class ConversationSession {
         lastHeard = trimmed
 
         if phase == .speaking || phase == .generating || tutor.isGenerating || player.isSpeaking {
+            if BargeIn.isFillerOnly(trimmed) {
+                return
+            }
             bargeIn()
         }
 
@@ -220,10 +224,17 @@ final class ConversationSession {
         let preview = previewText(for: event)
         if !preview.isEmpty {
             lastHeard = preview
+            if speechStartedAt == nil {
+                speechStartedAt = .now
+            }
             maybeBargeIn(transcript: preview)
             if phase == .listening {
                 phase = .learnerSpeaking
             }
+        } else if case .restarted = event {
+            // Keep the current speech window across a recognition restart.
+        } else {
+            speechStartedAt = nil
         }
 
         if let utterance = turnTaking.apply(event) {
@@ -241,11 +252,13 @@ final class ConversationSession {
     }
 
     private func maybeBargeIn(transcript: String) {
+        let duration = speechStartedAt.map { $0.duration(to: .now) } ?? .zero
         let action = BargeIn.action(
             phase: player.isSpeaking ? .speaking : (tutor.isGenerating ? .generating : phase),
             heardSpeech: !transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
             transcript: transcript,
-            spokenText: player.spokenText
+            spokenText: player.spokenText,
+            speechDuration: duration
         )
         if action == .stopSpeakingAndCancelGeneration {
             bargeIn()
@@ -257,7 +270,24 @@ final class ConversationSession {
         tutor.stopGeneration()
         speakTask?.cancel()
         speakTask = nil
+        speechStartedAt = nil
         phase = .learnerSpeaking
+    }
+
+    /// Speak ordered review or tutor segments with the matching voice.
+    /// Sprint 9 review quizzes use this path: zh prefix, en-US gloss, then zh ask.
+    func speakOrderedSegments(_ segments: [SpokenSegment]) async {
+        let usable = segments.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        guard !usable.isEmpty else { return }
+        phase = .speaking
+        await player.speak(
+            usable,
+            chineseVoice: chineseVoice,
+            rate: SpokenReplyPlanner.rate(for: tutor.level)
+        )
+        if !player.isSpeaking, !tutor.isGenerating {
+            phase = paused ? .paused : .listening
+        }
     }
 
     private func speak(chunk: SpeakableChunk) async {

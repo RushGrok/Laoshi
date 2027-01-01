@@ -12,7 +12,7 @@ final class DeviceSpeechService: SpeechService, @unchecked Sendable {
 
     func speak(_ text: String, voice: ChineseVoice) {
         Task { @MainActor in
-            let segments = [SpokenSegment(text: text, kind: .chinese)]
+            let segments = [SpokenSegment(language: .chinese, text: text)]
             await self.session.speakForService(segments, voice: voice)
         }
     }

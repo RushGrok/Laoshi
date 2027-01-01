@@ -16,19 +16,72 @@ enum BargeInAction: Sendable, Equatable {
 
 /// If the learner starts talking while Laoshi is speaking or generating,
 /// stop playback and cancel the in-flight reply.
+/// Fillers, coughs, and one-character noise do not count as an interruption.
 enum BargeIn {
+    static let minimumContentCharacters = 2
+    static let sustainedSpeech: Duration = .milliseconds(400)
+
+    static let fillers: Set<String> = [
+        "嗯", "唔", "哦", "噢", "喔", "啊", "呃", "诶", "欸",
+        "对", "對", "好", "好的",
+        "uh", "um", "uhh", "umm", "er", "ah", "oh", "ok", "okay", "mm", "hmm"
+    ]
+
     static func action(
         phase: ConversationPhase,
         heardSpeech: Bool,
         transcript: String,
-        spokenText: String
+        spokenText: String,
+        speechDuration: Duration = .zero
     ) -> BargeInAction {
         guard heardSpeech else { return .none }
         guard phase == .speaking || phase == .generating else { return .none }
         if EchoFilter.isEcho(transcript, spoken: spokenText) {
             return .none
         }
+        guard isRealInterruption(transcript, speechDuration: speechDuration) else {
+            return .none
+        }
         return .stopSpeakingAndCancelGeneration
+    }
+
+    static func isRealInterruption(_ transcript: String, speechDuration: Duration) -> Bool {
+        let content = contentCharacters(in: transcript)
+        guard !content.isEmpty else { return false }
+        if content.count >= minimumContentCharacters {
+            return true
+        }
+        return speechDuration >= sustainedSpeech
+    }
+
+    static func isFillerOnly(_ transcript: String) -> Bool {
+        contentCharacters(in: transcript).isEmpty
+            && !EchoFilter.normalize(transcript).isEmpty
+    }
+
+    static func contentCharacters(in transcript: String) -> String {
+        var remaining = EchoFilter.normalize(transcript)
+        let ordered = fillers.sorted { $0.count > $1.count }
+        var stripped = true
+        while stripped, !remaining.isEmpty {
+            stripped = false
+            for filler in ordered {
+                if remaining == filler {
+                    return ""
+                }
+                if remaining.hasPrefix(filler) {
+                    remaining.removeFirst(filler.count)
+                    stripped = true
+                    break
+                }
+                if remaining.hasSuffix(filler) {
+                    remaining.removeLast(filler.count)
+                    stripped = true
+                    break
+                }
+            }
+        }
+        return remaining
     }
 }
 

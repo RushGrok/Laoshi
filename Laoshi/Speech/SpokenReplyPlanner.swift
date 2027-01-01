@@ -1,13 +1,29 @@
 import Foundation
 
+/// Language Voice should use for one spoken segment.
+/// Matches the review API from sprint 9 so quiz lines can be spoken in order.
+enum SpokenLanguage: String, Sendable, Equatable {
+    case chinese = "zh-CN"
+    case english = "en-US"
+}
+
+/// One spoken chunk. Voice speaks these in array order with the matching voice.
 struct SpokenSegment: Sendable, Equatable {
-    enum Kind: Sendable, Equatable {
-        case chinese
-        case english
+    var language: SpokenLanguage
+    var text: String
+
+    /// Older call sites still read `kind`.
+    var kind: SpokenLanguage { language }
+
+    init(language: SpokenLanguage, text: String) {
+        self.language = language
+        self.text = text
     }
 
-    var text: String
-    var kind: Kind
+    init(text: String, kind: SpokenLanguage) {
+        self.language = kind
+        self.text = text
+    }
 }
 
 /// Turns a speakable tutor chunk into TTS segments.
@@ -28,12 +44,12 @@ enum SpokenReplyPlanner {
         var result: [SpokenSegment] = []
         let chinese = hanzi.trimmingCharacters(in: .whitespacesAndNewlines)
         if !chinese.isEmpty {
-            result.append(SpokenSegment(text: chinese, kind: .chinese))
+            result.append(SpokenSegment(language: .chinese, text: chinese))
         }
         if level == .beginner {
             let gloss = english.trimmingCharacters(in: .whitespacesAndNewlines)
             if !gloss.isEmpty {
-                result.append(SpokenSegment(text: gloss, kind: .english))
+                result.append(SpokenSegment(language: .english, text: gloss))
             }
         }
         return result
