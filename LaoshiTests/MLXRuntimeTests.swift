@@ -217,6 +217,41 @@ struct MLXRuntimeTests {
         #expect(GenerationStreamTermination.shouldCancelOwnTask(.cancelled))
     }
 
+    @Test func mlxRuntimeErrorIsEquatableAndDescribesTheFailure() {
+        let error = MLXLLMServiceError.runtime("asyncEval failed")
+        #expect(error == .runtime("asyncEval failed"))
+        #expect(error.errorDescription == "asyncEval failed")
+        MLXErrorSafety.install()
+        MLXErrorSafety.record("metal command buffer failed")
+        #expect(MLXErrorSafety.peekError() == "metal command buffer failed")
+        #expect(MLXErrorSafety.takeError() == "metal command buffer failed")
+        #expect(MLXErrorSafety.takeError() == nil)
+    }
+
+    @Test @MainActor func thrownGenerationErrorCancelsTheReplyAndKeepsTheEngineUsable() async throws {
+        let llm = ThrowingLLM()
+        let tutor = TutorEngine(
+            llm: llm,
+            uiFlushInterval: .milliseconds(10),
+            restorePersistedLevel: false
+        )
+        tutor.send("你好")
+        try await waitUntil(timeout: .seconds(2)) {
+            !tutor.isGenerating
+        }
+        #expect(!tutor.isGenerating)
+        #expect(tutor.messages.contains { $0.speaker == .learner && $0.hanzi == "你好" })
+
+        llm.shouldThrow = false
+        tutor.send("谢谢")
+        try await waitUntil(timeout: .seconds(3)) {
+            !tutor.isGenerating && tutor.messages.last?.speaker == .laoshi
+        }
+        #expect(!tutor.isGenerating)
+        #expect(tutor.messages.last?.speaker == .laoshi)
+        #expect(!(tutor.messages.last?.hanzi.isEmpty ?? true))
+    }
+
     @Test func deviceLaunchArgumentCanForceMock() {
         let defaults = UserDefaults(suiteName: "laoshi.runtime.mock") ?? .standard
         defaults.set(true, forKey: LLMRuntimeAvailability.useMLXDefaultsKey)
@@ -228,6 +263,37 @@ struct MLXRuntimeTests {
         )
         #expect(kind == .mock)
     }
+}
+
+/// Throws once so a runtime failure can be handled without trapping.
+private final class ThrowingLLM: LLMService, Sendable {
+    private let state = Mutex(true)
+
+    var shouldThrow: Bool {
+        get { state.withLock { $0 } }
+        set { state.withLock { $0 = newValue } }
+    }
+
+    func load(model: ModelChoice) async throws {
+        _ = model
+    }
+
+    func unload() async {}
+
+    nonisolated func generate(prompt: String) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { continuation in
+            if self.shouldThrow {
+                continuation.finish(throwing: MLXLLMServiceError.runtime("asyncEval failed"))
+                return
+            }
+            for token in MockLLMService.tokenize(MockLLMService.cannedReply(for: prompt)) {
+                continuation.yield(token)
+            }
+            continuation.finish()
+        }
+    }
+
+    nonisolated func cancel() {}
 }
 
 /// Mock that refuses to generate until `load` runs again.

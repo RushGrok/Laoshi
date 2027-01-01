@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import os
 import Speech
 
 /// iOS 18–25 on-device Mandarin recognition with gapless restarts.
@@ -15,6 +16,8 @@ final class LegacySpeechRecognizer: RecognitionStreaming, @unchecked Sendable {
     private var restartTask: Task<Void, Never>?
     private var running = false
     private let restartAfter: Duration
+    private let logger = Logger(subsystem: "com.example.laoshi", category: "speech")
+    private let converter = SpeechAudioConverter()
 
     init(
         localeIdentifier: String,
@@ -105,10 +108,19 @@ final class LegacySpeechRecognizer: RecognitionStreaming, @unchecked Sendable {
 
     private func append(_ frame: AudioFrame) {
         guard let buffer = frame.makePCMBuffer() else { return }
+        guard let converted = converter.convert(
+            buffer,
+            to: SpeechAudioConverter.legacyRecognitionFormat
+        ) else {
+            logger.error(
+                "Dropped mic buffer that could not convert from \(SpeechAudioConverter.describe(buffer.format), privacy: .public)"
+            )
+            return
+        }
         lock.lock()
         let request = self.request
         lock.unlock()
-        request?.append(buffer)
+        request?.append(converted)
     }
 
     private func scheduleRestart() {
