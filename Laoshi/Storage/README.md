@@ -17,8 +17,8 @@ Schema changes go through `LaoshiSchemaV1` → `LaoshiSchemaV2` and `LaoshiMigra
 `MemoryStore` is the TutorEngine-facing entry point. See the type docs for a usage example.
 
 - `teachingPlan(model:now:)` → due words, unresolved mistakes, compact `practiceHint`
-- `recordTurn(_:)` → mistakes, SRS, resolution, streak
-- `isReviewRequest(_:)`, `startReview()`, `submitReviewAnswer(_:)`, `stopReview()`
+- `recordTurn(_:)` → mistakes, SRS, resolution, streak. Conversation passes advance SM-2 only when the word is due; a fail lapses at most once per day. Spoken review still grades every answer.
+- `isReviewRequest(_:)`, `startReview()`, `submitReviewAnswer(_:)`, `stopReview()`. `ReviewUtterance.hanzi` is Chinese only; Voice should speak `spokenSegments` in order, using `en-US` for English segments.
 - `progress()` → words known, due today, streak, top mistakes
 - `appendTurn(...)`, `recentSessions(limit:)`
 - `recordToneAttempt` / `recordTonePairAttempt` for sprint 8

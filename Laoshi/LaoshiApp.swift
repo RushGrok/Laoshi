@@ -12,11 +12,7 @@ struct LaoshiApp: App {
     private let container: ModelContainer
 
     init() {
-        do {
-            container = try LaoshiStore.makeContainer()
-        } catch {
-            fatalError("Could not open the on-device Laoshi store: \(error)")
-        }
+        container = LaoshiStore.makeAppContainer()
     }
 
     var body: some Scene {

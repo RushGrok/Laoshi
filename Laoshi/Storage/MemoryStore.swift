@@ -8,14 +8,17 @@ import SwiftData
 /// ```
 /// if memory.isReviewRequest(utterance) {
 ///     let prompt = try memory.startReview()
-///     speech.speak(prompt.hanzi, voice: .mainland)
+///     speak(prompt)
 ///     return
 /// }
 /// if memory.isReviewActive {
 ///     let step = try memory.submitReviewAnswer(utterance)
-///     speech.speak(step.hanzi, voice: .mainland)
+///     speak(step)
 ///     return
 /// }
+///
+/// Speak `ReviewUtterance.spokenSegments` in order: zh-CN for `.chinese`,
+/// en-US for `.english`. `hanzi` itself stays pure Chinese.
 /// let plan = try memory.teachingPlan(model: model)
 /// let prompt = PromptBuilder.build(
 ///     PromptContext(

@@ -1,11 +1,30 @@
 import Foundation
 import SwiftData
 
-/// One speakable review step. Voice can read `hanzi` and `english` aloud.
+/// Language Voice should use for one review segment.
+enum SpokenLanguage: String, Sendable, Equatable {
+    case chinese = "zh-CN"
+    case english = "en-US"
+}
+
+/// One spoken chunk. Voice speaks `spokenSegments` in array order.
+struct SpokenSegment: Sendable, Equatable {
+    var language: SpokenLanguage
+    var text: String
+}
+
+/// One speakable review step. `hanzi` is pure Chinese for the zh-CN voice and
+/// the chat bubble. The English gloss lives in `englishGloss` so it is not
+/// mixed into the Chinese string.
 struct ReviewUtterance: Sendable, Equatable {
     var hanzi: String
     var pinyin: String
+    /// Full English caption for the bubble.
     var english: String
+    /// English word being quizzed, for example "hungry". Empty when idle.
+    var englishGloss: String
+    /// Ordered speech: Chinese, then the English gloss, then the Chinese ask.
+    var spokenSegments: [SpokenSegment]
     /// Word currently being quizzed. Nil when the session is idle or finished.
     var expectedHanzi: String?
     var expectedPinyin: String
@@ -18,6 +37,8 @@ struct ReviewUtterance: Sendable, Equatable {
         hanzi: "",
         pinyin: "",
         english: "",
+        englishGloss: "",
+        spokenSegments: [],
         expectedHanzi: nil,
         expectedPinyin: "",
         expectedEnglish: "",
@@ -47,16 +68,11 @@ final class SpokenReviewSession {
         current = nil
         if queue.isEmpty {
             isActive = false
-            return ReviewUtterance(
+            return Self.line(
                 hanzi: "今天没有要复习的词。我们聊天吧。",
-                pinyin: PinyinGenerator.pinyin(for: "今天没有要复习的词。我们聊天吧。"),
                 english: "Nothing is due today. Let's just talk.",
-                expectedHanzi: nil,
-                expectedPinyin: "",
-                expectedEnglish: "",
                 isActive: false,
-                isComplete: true,
-                lastScore: nil
+                isComplete: true
             )
         }
         return advancePrompt(prefixHanzi: "我们复习。", prefixEnglish: "Let's review.")
@@ -92,11 +108,14 @@ final class SpokenReviewSession {
             )
         }
 
-        let pinyin = current.pinyin.isEmpty ? PinyinGenerator.pinyin(for: current.hanzi) : current.pinyin
-        let retry = ReviewUtterance(
-            hanzi: "再试一次。\(current.hanzi)。\(pinyin)。",
+        return ReviewUtterance(
+            hanzi: "再试一次。",
             pinyin: PinyinGenerator.pinyin(for: "再试一次。"),
-            english: "Try again. It's \(current.english.isEmpty ? current.hanzi : current.english).",
+            english: "Try again.",
+            englishGloss: current.english,
+            spokenSegments: [
+                SpokenSegment(language: .chinese, text: "再试一次。")
+            ],
             expectedHanzi: current.hanzi,
             expectedPinyin: current.pinyin,
             expectedEnglish: current.english,
@@ -104,23 +123,17 @@ final class SpokenReviewSession {
             isComplete: false,
             lastScore: scored
         )
-        return retry
     }
 
     func stop() -> ReviewUtterance {
         isActive = false
         queue = []
         current = nil
-        return ReviewUtterance(
+        return Self.line(
             hanzi: "复习结束。我们继续聊天吧。",
-            pinyin: PinyinGenerator.pinyin(for: "复习结束。我们继续聊天吧。"),
             english: "Review is done. Let's keep talking.",
-            expectedHanzi: nil,
-            expectedPinyin: "",
-            expectedEnglish: "",
             isActive: false,
-            isComplete: true,
-            lastScore: nil
+            isComplete: true
         )
     }
 
@@ -132,13 +145,9 @@ final class SpokenReviewSession {
         guard !queue.isEmpty else {
             isActive = false
             current = nil
-            return ReviewUtterance(
+            return Self.line(
                 hanzi: "\(prefixHanzi)复习完了。",
-                pinyin: PinyinGenerator.pinyin(for: "\(prefixHanzi)复习完了。"),
                 english: "\(prefixEnglish) That's the review.",
-                expectedHanzi: nil,
-                expectedPinyin: "",
-                expectedEnglish: "",
                 isActive: false,
                 isComplete: true,
                 lastScore: lastScore
@@ -147,17 +156,53 @@ final class SpokenReviewSession {
 
         let next = queue.removeFirst()
         current = next
-        let gloss = next.english.isEmpty ? next.hanzi : next.english
-        let hanzi = "\(prefixHanzi) \(gloss)，用中文怎么说？"
+        let gloss = next.english.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hanzi = "\(prefixHanzi)用中文怎么说？"
+        var segments = [
+            SpokenSegment(language: .chinese, text: prefixHanzi)
+        ]
+        if !gloss.isEmpty {
+            segments.append(SpokenSegment(language: .english, text: gloss))
+        }
+        segments.append(SpokenSegment(language: .chinese, text: "用中文怎么说？"))
         return ReviewUtterance(
             hanzi: hanzi,
             pinyin: PinyinGenerator.pinyin(for: hanzi),
-            english: "\(prefixEnglish) How do you say \(gloss) in Chinese?",
+            english: gloss.isEmpty
+                ? "\(prefixEnglish) How do you say this in Chinese?"
+                : "\(prefixEnglish) How do you say \(gloss) in Chinese?",
+            englishGloss: gloss,
+            spokenSegments: segments,
             expectedHanzi: next.hanzi,
             expectedPinyin: next.pinyin,
             expectedEnglish: next.english,
             isActive: true,
             isComplete: false,
+            lastScore: lastScore
+        )
+    }
+
+    private static func line(
+        hanzi: String,
+        english: String,
+        isActive: Bool,
+        isComplete: Bool,
+        lastScore: ReviewScore? = nil
+    ) -> ReviewUtterance {
+        ReviewUtterance(
+            hanzi: hanzi,
+            pinyin: PinyinGenerator.pinyin(for: hanzi),
+            english: english,
+            englishGloss: "",
+            spokenSegments: [
+                SpokenSegment(language: .chinese, text: hanzi),
+                SpokenSegment(language: .english, text: english)
+            ],
+            expectedHanzi: nil,
+            expectedPinyin: "",
+            expectedEnglish: "",
+            isActive: isActive,
+            isComplete: isComplete,
             lastScore: lastScore
         )
     }

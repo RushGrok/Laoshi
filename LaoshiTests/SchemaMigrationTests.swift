@@ -49,7 +49,8 @@ struct SchemaMigrationTests {
         #expect(words.first?.ease == SRSScheduler.defaultEase)
         #expect(words.first?.lapses == 0)
         #expect(words.first?.repetitions == 0)
-        #expect(words.first?.dueDate == lastSeen)
+        #expect(words.first?.dueDate == LaoshiMigrationPlan.migratedDueDate(lastSeen: lastSeen, hanzi: "你好"))
+        #expect(words.first?.dueDate != lastSeen || LaoshiMigrationPlan.migrationJitterSeconds(for: "你好") == 0)
 
         let mistakes = try context.fetch(FetchDescriptor<Mistake>())
         #expect(mistakes.count == 1)
@@ -94,5 +95,16 @@ struct SchemaMigrationTests {
         let mistakes = try context.fetch(FetchDescriptor<Mistake>())
         #expect(mistakes.first?.correction == "我很忙")
         #expect(mistakes.first?.repeatCount == 1)
+    }
+
+    @Test func migratedWordsDoNotAllShareOneDueDate() {
+        let lastSeen = Date(timeIntervalSince1970: 1_700_000_000)
+        let hello = LaoshiMigrationPlan.migratedDueDate(lastSeen: lastSeen, hanzi: "你好")
+        let busy = LaoshiMigrationPlan.migratedDueDate(lastSeen: lastSeen, hanzi: "忙")
+        #expect(hello != busy)
+        #expect(hello >= lastSeen)
+        #expect(busy >= lastSeen)
+        #expect(hello.timeIntervalSince(lastSeen) < 6 * 60 * 60)
+        #expect(busy.timeIntervalSince(lastSeen) < 6 * 60 * 60)
     }
 }

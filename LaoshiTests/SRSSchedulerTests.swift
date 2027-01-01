@@ -52,4 +52,13 @@ struct SRSSchedulerTests {
         #expect(SRSScheduler.grade(correct: true) == .good)
         #expect(SRSScheduler.grade(correct: false) == .again)
     }
+
+    @Test func fourImmediateGoodReviewsPushTheIntervalFarOut() {
+        var state = SRSCardState(dueDate: now)
+        for _ in 0..<4 {
+            state = SRSScheduler.schedule(state, grade: .good, now: now, calendar: calendar)
+        }
+        #expect(state.repetitions == 4)
+        #expect(state.intervalDays >= 30)
+    }
 }

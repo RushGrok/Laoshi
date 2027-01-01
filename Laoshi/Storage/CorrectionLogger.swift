@@ -89,7 +89,9 @@ enum CorrectionLogger {
     }
 
     /// Correct use raises `timesCorrect`. Any use raises `timesSeen`.
-    /// Each scored use also updates the SM-2 schedule unless `updateSchedule` is false.
+    /// Conversation grading advances SM-2 only for a due pass, and lapses at most
+    /// once per word per day. Spoken review passes `updateSchedule: false` and
+    /// applies its own grade afterward.
     static func recordWord(
         _ word: WordAttempt,
         in context: ModelContext,
@@ -112,7 +114,7 @@ enum CorrectionLogger {
                 existing.english = word.english
             }
             if updateSchedule {
-                existing.apply(grade: SRSScheduler.grade(correct: word.correct), now: now)
+                existing.applyConversation(correct: word.correct, now: now)
             }
         } else {
             let created = KnownWord(
@@ -125,7 +127,7 @@ enum CorrectionLogger {
                 dueDate: now
             )
             if updateSchedule {
-                created.apply(grade: SRSScheduler.grade(correct: word.correct), now: now)
+                created.applyConversation(correct: word.correct, now: now)
             }
             context.insert(created)
         }

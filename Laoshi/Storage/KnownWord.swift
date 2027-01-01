@@ -21,6 +21,8 @@ final class KnownWord {
     var lapses: Int = 0
     /// Consecutive successful recalls.
     var repetitions: Int = 0
+    /// Last conversational or review lapse. Used to cap conversation lapses at one per day.
+    var lastLapseAt: Date?
 
     init(
         hanzi: String,
@@ -33,7 +35,8 @@ final class KnownWord {
         intervalDays: Int = 0,
         dueDate: Date? = nil,
         lapses: Int = 0,
-        repetitions: Int = 0
+        repetitions: Int = 0,
+        lastLapseAt: Date? = nil
     ) {
         self.hanzi = hanzi
         self.pinyin = pinyin
@@ -46,6 +49,7 @@ final class KnownWord {
         self.dueDate = dueDate ?? lastSeen
         self.lapses = lapses
         self.repetitions = repetitions
+        self.lastLapseAt = lastLapseAt
     }
 
     var srsState: SRSCardState {
@@ -67,8 +71,27 @@ final class KnownWord {
         }
     }
 
+    /// Spoken review always grades. Conversation uses `applyConversation`.
     func apply(grade: SRSGrade, now: Date = .now, calendar: Calendar = .current) {
         srsState = SRSScheduler.schedule(srsState, grade: grade, now: now, calendar: calendar)
         lastSeen = now
+        if !grade.passed {
+            lastLapseAt = now
+        }
+    }
+
+    /// Conversation grading. A pass advances SM-2 only when the word is due.
+    /// A fail applies at most one lapse per calendar day.
+    func applyConversation(correct: Bool, now: Date = .now, calendar: Calendar = .current) {
+        lastSeen = now
+        if correct {
+            guard dueDate <= now else { return }
+            apply(grade: .good, now: now, calendar: calendar)
+            return
+        }
+        if let lastLapseAt, calendar.isDate(lastLapseAt, inSameDayAs: now) {
+            return
+        }
+        apply(grade: .again, now: now, calendar: calendar)
     }
 }
