@@ -34,18 +34,38 @@ struct AudioFrame: Sendable, Equatable {
         guard frames > 0, channels > 0 else { return nil }
 
         var copied = [Float](repeating: 0, count: frames * channels)
+        let interleaved = buffer.format.isInterleaved
         if let data = buffer.floatChannelData {
-            for channel in 0..<channels {
-                let source = data[channel]
+            if interleaved {
+                let source = data[0]
                 for frame in 0..<frames {
-                    copied[frame * channels + channel] = source[frame]
+                    for channel in 0..<channels {
+                        copied[frame * channels + channel] = source[frame * channels + channel]
+                    }
+                }
+            } else {
+                for channel in 0..<channels {
+                    let source = data[channel]
+                    for frame in 0..<frames {
+                        copied[frame * channels + channel] = source[frame]
+                    }
                 }
             }
         } else if let data = buffer.int16ChannelData {
-            for channel in 0..<channels {
-                let source = data[channel]
+            if interleaved {
+                let source = data[0]
                 for frame in 0..<frames {
-                    copied[frame * channels + channel] = Float(source[frame]) / Float(Int16.max)
+                    for channel in 0..<channels {
+                        copied[frame * channels + channel] =
+                            Float(source[frame * channels + channel]) / Float(Int16.max)
+                    }
+                }
+            } else {
+                for channel in 0..<channels {
+                    let source = data[channel]
+                    for frame in 0..<frames {
+                        copied[frame * channels + channel] = Float(source[frame]) / Float(Int16.max)
+                    }
                 }
             }
         } else {

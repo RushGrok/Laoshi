@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import os
 
 enum SharedAudioEngineError: Error, Equatable {
     case microphoneDenied
@@ -13,10 +14,14 @@ final class SharedAudioEngine: @unchecked Sendable {
 
     private let queue = DispatchQueue(label: "laoshi.audio.engine")
     private let engine = AVAudioEngine()
+    private let logger = Logger(subsystem: "com.example.laoshi", category: "speech")
     private var running = false
     private var tapInstalled = false
+    private var recovering = false
     private var idle = false
     private var tapBufferSize: AVAudioFrameCount = 2048
+    private var tapFormat: AVAudioFormat?
+    private var observers: [NSObjectProtocol] = []
 
     var isRunning: Bool {
         queue.sync { running }
@@ -65,13 +70,8 @@ final class SharedAudioEngine: @unchecked Sendable {
         try enableVoiceProcessing()
         #endif
 
-        let input = engine.inputNode
-        let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else {
-            throw SharedAudioEngineError.engineFailed
-        }
-
-        installTapLocked(on: input, format: format)
+        try installTapFromCurrentFormatLocked()
+        observeAudioChangesLocked()
 
         engine.prepare()
         do {
@@ -84,9 +84,21 @@ final class SharedAudioEngine: @unchecked Sendable {
     }
 
     private func reinstallTapLocked() {
+        do {
+            try installTapFromCurrentFormatLocked()
+        } catch {
+            logger.error(
+                "Could not reinstall mic tap: \(error.localizedDescription, privacy: .public)"
+            )
+        }
+    }
+
+    private func installTapFromCurrentFormatLocked() throws {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0 else { return }
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            throw SharedAudioEngineError.engineFailed
+        }
         installTapLocked(on: input, format: format)
     }
 
@@ -102,6 +114,10 @@ final class SharedAudioEngine: @unchecked Sendable {
             hub.broadcast(frame)
         }
         tapInstalled = true
+        tapFormat = format
+        logger.info(
+            "Mic tap format \(SpeechAudioConverter.describe(format), privacy: .public) buffer=\(bufferSize, privacy: .public)"
+        )
     }
 
     private func stopLocked() {
@@ -113,6 +129,7 @@ final class SharedAudioEngine: @unchecked Sendable {
             engine.stop()
         }
         running = false
+        tapFormat = nil
     }
 
     private func configureSession() throws {
@@ -132,5 +149,78 @@ final class SharedAudioEngine: @unchecked Sendable {
         }
         input.isVoiceProcessingAGCEnabled = true
         input.isVoiceProcessingBypassed = false
+    }
+
+    private func observeAudioChangesLocked() {
+        guard observers.isEmpty else { return }
+        let center = NotificationCenter.default
+        observers.append(
+            center.addObserver(
+                forName: .AVAudioEngineConfigurationChange,
+                object: engine,
+                queue: nil
+            ) { [weak self] _ in
+                guard let owner = self else { return }
+                owner.queue.async { [weak owner] in
+                    owner?.recoverFromAudioChangeLocked(reason: "engineConfiguration")
+                }
+            }
+        )
+        observers.append(
+            center.addObserver(
+                forName: AVAudioSession.routeChangeNotification,
+                object: AVAudioSession.sharedInstance(),
+                queue: nil
+            ) { [weak self] notification in
+                let reasonValue = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+                guard let owner = self else { return }
+                owner.queue.async { [weak owner] in
+                    owner?.handleRouteChangeLocked(reasonValue: reasonValue)
+                }
+            }
+        )
+    }
+
+    private func handleRouteChangeLocked(reasonValue: UInt?) {
+        guard running else { return }
+        guard let reasonValue,
+              let reason = AVAudioSession.RouteChangeReason(rawValue: reasonValue)
+        else {
+            recoverFromAudioChangeLocked(reason: "route")
+            return
+        }
+        guard AudioRouteRecovery.shouldRecover(for: reason) else { return }
+        recoverFromAudioChangeLocked(reason: "route-\(reason.rawValue)")
+    }
+
+    /// TTS, barge-in, idle tap-size changes, and headphone plug/unplug can change
+    /// the hardware format or stop the engine. Rebuild the tap and keep listening.
+    private func recoverFromAudioChangeLocked(reason: String) {
+        guard running, !recovering else { return }
+        recovering = true
+        defer { recovering = false }
+        logger.info("Recovering shared audio engine after \(reason, privacy: .public)")
+        do {
+            try configureSession()
+            #if !targetEnvironment(simulator)
+            try enableVoiceProcessing()
+            #endif
+            let current = engine.inputNode.outputFormat(forBus: 0)
+            if AudioRouteRecovery.tapFormatChanged(previous: tapFormat, current: current)
+                || !tapInstalled
+                || !engine.isRunning
+            {
+                try installTapFromCurrentFormatLocked()
+            }
+            if !engine.isRunning {
+                engine.prepare()
+                try engine.start()
+            }
+            running = true
+        } catch {
+            logger.error(
+                "Audio engine recovery failed: \(error.localizedDescription, privacy: .public)"
+            )
+        }
     }
 }

@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import os
 import Speech
 
 /// iOS 26+ on-device recognition via SpeechAnalyzer / SpeechTranscriber.
@@ -8,6 +9,7 @@ final class AnalyzerSpeechRecognizer: RecognitionStreaming, @unchecked Sendable 
     private let localeIdentifier: String
     private let frames: AsyncStream<AudioFrame>
     private let lock = NSLock()
+    private let logger = Logger(subsystem: "com.example.laoshi", category: "speech")
     private var continuation: AsyncStream<RecognitionEvent>.Continuation?
     private var analyzer: SpeechAnalyzer?
     private var inputContinuation: AsyncStream<AnalyzerInput>.Continuation?
@@ -17,6 +19,7 @@ final class AnalyzerSpeechRecognizer: RecognitionStreaming, @unchecked Sendable 
     private var running = false
     private var finalized = ""
     private var volatile = ""
+    private var analyzerFormat: AVAudioFormat?
 
     init(localeIdentifier: String, frames: AsyncStream<AudioFrame>) {
         self.localeIdentifier = localeIdentifier
@@ -52,6 +55,16 @@ final class AnalyzerSpeechRecognizer: RecognitionStreaming, @unchecked Sendable 
         )
         try await installAssetsIfNeeded(for: transcriber)
 
+        guard let analyzerFormat = await SpeechAnalyzer.bestAvailableAudioFormat(
+            compatibleWith: [transcriber]
+        ) else {
+            throw SpeechPermissionError.onDeviceUnavailable
+        }
+        self.analyzerFormat = analyzerFormat
+        logger.info(
+            "SpeechAnalyzer format \(SpeechAudioConverter.describe(analyzerFormat), privacy: .public)"
+        )
+
         let analyzer = SpeechAnalyzer(modules: [transcriber])
         self.analyzer = analyzer
         running = true
@@ -84,10 +97,10 @@ final class AnalyzerSpeechRecognizer: RecognitionStreaming, @unchecked Sendable 
 
         consumeTask = Task { [weak self] in
             guard let self else { return }
+            let converter = SpeechAudioConverter()
             for await frame in self.frames {
                 if Task.isCancelled { break }
-                guard let buffer = frame.makePCMBuffer() else { continue }
-                self.inputContinuation?.yield(AnalyzerInput(buffer: buffer))
+                self.yieldAnalyzerInput(from: frame, converter: converter, format: analyzerFormat)
             }
         }
     }
@@ -108,10 +121,34 @@ final class AnalyzerSpeechRecognizer: RecognitionStreaming, @unchecked Sendable 
             }
         }
         analyzer = nil
+        analyzerFormat = nil
         lock.lock()
         continuation?.finish()
         continuation = nil
         lock.unlock()
+    }
+
+    /// Builds an `AnalyzerInput` only from audio already converted to the analyzer format.
+    /// Mismatched or unconvertible buffers are dropped so Speech never traps.
+    private func yieldAnalyzerInput(
+        from frame: AudioFrame,
+        converter: SpeechAudioConverter,
+        format: AVAudioFormat
+    ) {
+        guard let buffer = frame.makePCMBuffer() else { return }
+        guard let converted = converter.convert(buffer, to: format) else {
+            logger.error(
+                "Dropped mic buffer that could not convert from \(SpeechAudioConverter.describe(buffer.format), privacy: .public)"
+            )
+            return
+        }
+        guard SpeechAudioConverter.matches(converted.format, format) else {
+            logger.error(
+                "Dropped converted buffer with unexpected format \(SpeechAudioConverter.describe(converted.format), privacy: .public)"
+            )
+            return
+        }
+        inputContinuation?.yield(AnalyzerInput(buffer: converted))
     }
 
     private func handle(_ result: SpeechTranscriber.Result) {

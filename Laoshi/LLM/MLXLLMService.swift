@@ -12,6 +12,7 @@ enum MLXLLMServiceError: Error, LocalizedError, Equatable {
     case simulatorUnsupported
     case modelNotLoaded
     case cancelled
+    case runtime(String)
 
     var errorDescription: String? {
         switch self {
@@ -21,6 +22,8 @@ enum MLXLLMServiceError: Error, LocalizedError, Equatable {
             "Load a Qwen model before generating."
         case .cancelled:
             "Generation was cancelled."
+        case .runtime(let message):
+            message
         }
     }
 }
@@ -79,6 +82,7 @@ final class MLXLLMService: LLMService, Sendable {
                 cacheLimitBytes: ThermalPowerPolicy.nominalCacheLimitBytes
             )
         )
+        MLXErrorSafety.install()
     }
 
     var loadedModel: ModelChoice? {
@@ -112,6 +116,8 @@ final class MLXLLMService: LLMService, Sendable {
         _ = model
         throw MLXLLMServiceError.simulatorUnsupported
         #else
+        MLXErrorSafety.install()
+        _ = MLXErrorSafety.takeError()
         let cacheLimit = state.withLock { $0.cacheLimitBytes }
         Memory.cacheLimit = cacheLimit
         Memory.peakMemory = 0
@@ -229,6 +235,7 @@ final class MLXLLMService: LLMService, Sendable {
             using: HuggingFaceTokenizerLoader(),
             configuration: configuration
         )
+        try throwIfMLXFailed()
         try Task.checkCancellation()
 
         containerBox.withLock { $0 = container }
@@ -269,9 +276,11 @@ final class MLXLLMService: LLMService, Sendable {
         }
 
         Memory.peakMemory = 0
+        _ = MLXErrorSafety.takeError()
         let started = ContinuousClock.now
         let maxTokens = state.withLock { $0.maxTokens }
         let interval = RuntimeSignpost.begin("generate")
+        defer { generationTaskBox.withLock { $0 = nil } }
 
         // Feed the already-rendered Qwen template. Do not apply a second chat template.
         // Keep the KV cache after the reply so the next turn can skip the shared prefix.
@@ -284,8 +293,7 @@ final class MLXLLMService: LLMService, Sendable {
                 continuation: continuation
             )
         }
-
-        generationTaskBox.withLock { $0 = nil }
+        try throwIfMLXFailed()
 
         if Task.isCancelled || isCancelled || outcome.cancelled {
             prefixBox.clear()
@@ -366,6 +374,11 @@ final class MLXLLMService: LLMService, Sendable {
             if promptTime == 0 {
                 promptTime = promptStarted.duration(to: .now).seconds
             }
+            if let message = MLXErrorSafety.takeError() {
+                prefixBox.clear()
+                logger.error("Generation stopped after MLX error: \(message, privacy: .public)")
+                throw MLXLLMServiceError.runtime(message)
+            }
             if Task.isCancelled || isCancelled {
                 cancelled = true
                 break
@@ -388,6 +401,11 @@ final class MLXLLMService: LLMService, Sendable {
             if reachedCap {
                 break
             }
+        }
+        if let message = MLXErrorSafety.takeError() {
+            prefixBox.clear()
+            logger.error("Generation stopped after MLX error: \(message, privacy: .public)")
+            throw MLXLLMServiceError.runtime(message)
         }
         if let tail = detokenizer.finish() {
             let cleaned = StopTokenHandling.strippingStopTokens(from: tail)
@@ -429,6 +447,13 @@ final class MLXLLMService: LLMService, Sendable {
             promptTime: promptTime,
             cancelled: cancelled
         )
+    }
+
+    private func throwIfMLXFailed() throws {
+        if let message = MLXErrorSafety.takeError() {
+            prefixBox.clear()
+            throw MLXLLMServiceError.runtime(message)
+        }
     }
 
     private func preparePrefixCache(
