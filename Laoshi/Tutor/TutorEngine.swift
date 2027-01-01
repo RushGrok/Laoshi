@@ -32,6 +32,8 @@ final class TutorEngine {
     private(set) var scrollTick = 0
     /// Last prompt sent to `LLMService.generate`. Empty until the first turn.
     private(set) var lastPrompt = ""
+    /// Last completed or cancelled tutor turn, ready for speech or display.
+    private(set) var lastTurnResult: TutorTurnResult?
 
     private let llm: any LLMService
     private let attention: any AttentionService
@@ -49,6 +51,9 @@ final class TutorEngine {
     private var pendingLearnerText = ""
     private var recentAccuracy: [Bool] = []
     private var turnsSinceLevelChange = 0
+    private var turnResultContinuations: [UUID: AsyncStream<TutorTurnResult>.Continuation] = [:]
+    private var chunkContinuations: [UUID: AsyncStream<SpeakableChunk>.Continuation] = [:]
+    private var emittedChunkCount = 0
 
     /// Selected on-device model. PromptBuilder uses this for the token budget.
     var model: ModelChoice
@@ -103,26 +108,75 @@ final class TutorEngine {
 
     /// Responds to recognized speech only when the learner is addressing the tutor.
     func handleSpeech(_ utterance: String) {
-        guard AttentionGate.shouldRespond(using: attention) else { return }
-        send(utterance)
+        Task { await handleLearnerUtterance(utterance) }
     }
 
-    /// Sends a typed or spoken learner turn and streams Laoshi's reply.
+    /// Shared entry point for the chat UI and the later speech path.
+    /// Runs attention gating, prompt building, generation, parse/post-process,
+    /// correction logging, and level adjustment.
+    @discardableResult
+    func handleLearnerUtterance(_ text: String) async -> LearnerTurnOutcome {
+        guard AttentionGate.shouldRespond(using: attention) else { return .ignored }
+        guard beginTurn(text) else { return .skipped }
+        await generationTask?.value
+        if let lastTurnResult {
+            return lastTurnResult.cancelled ? .cancelled(lastTurnResult) : .completed(lastTurnResult)
+        }
+        return .cancelled(nil)
+    }
+
+    /// Sends a typed learner turn and streams Laoshi's reply.
+    /// Kept for the sprint 4 chat UI and existing tests. Prefer `handleLearnerUtterance`.
     func send(_ utterance: String) {
+        _ = beginTurn(utterance)
+    }
+
+    /// Cancels the in-flight generation Task. Safe to call when idle or more than once.
+    /// Partial Laoshi text stays in the transcript. Sprint 7 barge-in can call this.
+    func stopGeneration() {
+        generationTask?.cancel()
+        flushTask?.cancel()
+        llm.cancel()
+    }
+
+    /// SpeechService can subscribe without parsing model tags.
+    func turnResults() -> AsyncStream<TutorTurnResult> {
+        AsyncStream { continuation in
+            let id = UUID()
+            turnResultContinuations[id] = continuation
+            continuation.onTermination = { [weak self] _ in
+                Task { @MainActor in
+                    self?.turnResultContinuations[id] = nil
+                }
+            }
+        }
+    }
+
+    /// Sentence-sized speakable chunks, emitted as tagged lines complete.
+    func speakableChunks() -> AsyncStream<SpeakableChunk> {
+        AsyncStream { continuation in
+            let id = UUID()
+            chunkContinuations[id] = continuation
+            continuation.onTermination = { [weak self] _ in
+                Task { @MainActor in
+                    self?.chunkContinuations[id] = nil
+                }
+            }
+        }
+    }
+
+    @discardableResult
+    private func beginTurn(_ utterance: String) -> Bool {
         let trimmed = utterance.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        guard !isGenerating else { return }
+        guard !trimmed.isEmpty else { return false }
+        guard !isGenerating else { return false }
 
         messages.append(ChatMessage(speaker: .learner, hanzi: trimmed))
         pendingLearnerText = trimmed
         startGeneration(prompt: buildPrompt(for: trimmed))
-    }
-
-    /// Cancels the in-flight generation Task. Partial Laoshi text stays in the transcript.
-    func stopGeneration() {
-        guard isGenerating else { return }
-        generationTask?.cancel()
-        llm.cancel()
+        emittedChunkCount = 0
+        lastTurnResult = nil
+        return true
     }
 
     private func buildPrompt(for utterance: String) -> String {
@@ -207,6 +261,7 @@ final class TutorEngine {
         liveRaw += chunk
         liveHanzi = Self.streamingHanzi(from: liveRaw)
         hanzi = liveHanzi
+        emitReadyChunks(force: false)
         metrics = GenerationMetricsSnapshot(meter: meter)
         bumpScroll()
     }
@@ -244,6 +299,21 @@ final class TutorEngine {
             if !cancelled {
                 scoreCompletedTurn(reply: finished)
             }
+
+            emitReadyChunks(force: true, hanzi: reply.hanzi, english: reply.english)
+
+            publishTurnResult(
+                TutorTurnResult(
+                    learnerText: pendingLearnerText,
+                    spokenHanzi: reply.hanzi,
+                    spokenEnglish: reply.english,
+                    pinyin: reply.pinyin,
+                    fix: reply.correction,
+                    note: reply.note,
+                    cancelled: cancelled,
+                    message: reply
+                )
+            )
         }
 
         metrics = GenerationMetricsSnapshot(meter: meter)
@@ -372,6 +442,46 @@ final class TutorEngine {
         return tags.contains { tag in
             upper.contains(tag) || tag.hasPrefix(upper)
         }
+    }
+
+    private func publishTurnResult(_ result: TutorTurnResult) {
+        lastTurnResult = result
+        for continuation in turnResultContinuations.values {
+            continuation.yield(result)
+        }
+    }
+
+    private func emitReadyChunks(force: Bool, hanzi: String? = nil, english: String? = nil) {
+        let parsed = TutorReplyParser.parse(liveRaw)
+        let hanziText = hanzi ?? parsed.hanzi
+        let englishText = english ?? parsed.english
+        guard !hanziText.isEmpty else { return }
+
+        let hanziReady = force || taggedLineIsComplete("HANZI", in: liveRaw)
+        guard hanziReady else { return }
+
+        if level == .beginner {
+            guard !englishText.isEmpty else { return }
+            if !force {
+                guard taggedLineIsComplete("ENGLISH", in: liveRaw) else { return }
+            }
+        }
+
+        let chunks = SpeakableChunker.chunks(hanzi: hanziText, english: englishText)
+        guard emittedChunkCount < chunks.count else { return }
+        for chunk in chunks[emittedChunkCount...] {
+            for continuation in chunkContinuations.values {
+                continuation.yield(chunk)
+            }
+        }
+        emittedChunkCount = chunks.count
+    }
+
+    private func taggedLineIsComplete(_ tag: String, in raw: String) -> Bool {
+        let marker = "\(tag):"
+        guard let range = raw.range(of: marker, options: [.caseInsensitive]) else { return false }
+        let after = raw[range.upperBound...]
+        return after.contains("\n")
     }
 
     private func bumpScroll() {

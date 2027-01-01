@@ -229,7 +229,7 @@ struct TutorView: View {
         let text = draft
         draft = ""
         inputFocused = false
-        tutor.send(text)
+        Task { await tutor.handleLearnerUtterance(text) }
     }
 }
 

@@ -64,7 +64,7 @@ struct LaoshiTests {
         #expect(tutor.messages[0].english == "Hi!")
     }
 
-    @Test @MainActor func ignoresSpeechDuringSideConversation() {
+    @Test @MainActor func ignoresSpeechDuringSideConversation() async throws {
         let attention = MockAttentionService(state: .sideConversation)
         let tutor = TutorEngine(
             llm: MockLLMService(),
@@ -75,6 +75,7 @@ struct LaoshiTests {
         let count = tutor.messages.count
 
         tutor.handleSpeech("今天天氣很好")
+        try await Task.sleep(for: .milliseconds(30))
 
         #expect(tutor.hanzi == greeting)
         #expect(tutor.messages.count == count)
