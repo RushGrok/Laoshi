@@ -57,7 +57,7 @@ flowchart LR
 
 ## Status
 
-Sprint 4 streaming chat is in the tree on top of the Sprint 1 skeleton: chat bubbles under Teacher Colton, live mock-token streaming, a stop button, and an optional TTFT/TPS overlay. The real MLX runtime still lands in sprints 2–3. The app is beginner-first, runs on iPhone and iPad, and is always listening while open. Later, only the Qwen2.5 0.5B and 1.5B models ship.
+Sprint 7 voice is in the tree on top of streaming chat and the tutor brain: always-on on-device listening while the app is open, sentence-by-sentence spoken replies, barge-in, and a shared mic tap for later tone training. The real MLX runtime still lands in sprints 2–3. The app is beginner-first, runs on iPhone and iPad, and is always listening while open. Later, only the Qwen2.5 0.5B and 1.5B models ship.
 
 ![Laoshi home screen with Teacher Colton](docs/screenshots/home.png)
 

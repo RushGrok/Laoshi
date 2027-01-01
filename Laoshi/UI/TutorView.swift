@@ -2,8 +2,11 @@ import SwiftUI
 
 struct TutorView: View {
     @Bindable var tutor: TutorEngine
+    var conversation: VoiceConversationSession
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage(TutorSettings.showGenerationMetricsKey) private var showGenerationMetrics = false
+    @AppStorage(TutorSettings.chineseVoiceKey) private var chineseVoiceRaw = ChineseVoice.mainland.rawValue
     @State private var presentedSheet: TutorSheet?
     @State private var isBreathing = false
     @State private var draft = ""
@@ -54,6 +57,24 @@ struct TutorView: View {
             withAnimation(.easeInOut(duration: 2.6).repeatForever(autoreverses: true)) {
                 isBreathing = true
             }
+            conversation.chineseVoice = ChineseVoice(rawValue: chineseVoiceRaw) ?? .mainland
+            Task { await conversation.start() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .active:
+                Task { await conversation.start() }
+            case .background:
+                conversation.pause()
+            default:
+                break
+            }
+        }
+        .onChange(of: chineseVoiceRaw) { _, raw in
+            conversation.chineseVoice = ChineseVoice(rawValue: raw) ?? .mainland
+        }
+        .onDisappear {
+            conversation.pause()
         }
     }
 
@@ -176,6 +197,12 @@ struct TutorView: View {
                         )
                     }
 
+                    if !conversation.lastHeard.isEmpty, conversation.phase == .learnerSpeaking {
+                        ChatBubbleView(
+                            message: ChatMessage(speaker: .learner, hanzi: conversation.lastHeard)
+                        )
+                    }
+
                     Color.clear
                         .frame(height: 1)
                         .id("transcript-bottom")
@@ -198,6 +225,13 @@ struct TutorView: View {
 
     private var composer: some View {
         VStack(spacing: 8) {
+            if let permissionMessage = conversation.permissionMessage {
+                Text(permissionMessage)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
             if tutor.isGenerating {
                 Button {
                     tutor.stopGeneration()
@@ -249,7 +283,7 @@ struct TutorView: View {
         let text = draft
         draft = ""
         inputFocused = false
-        Task { await tutor.handleLearnerUtterance(text) }
+        Task { await conversation.handleRecognizedUtterance(text) }
     }
 }
 
@@ -262,5 +296,13 @@ private enum TutorSheet: String, Identifiable {
 }
 
 #Preview {
-    TutorView(tutor: TutorEngine(llm: MockLLMService()))
+    let tutor = TutorEngine(llm: MockLLMService())
+    TutorView(
+        tutor: tutor,
+        conversation: VoiceConversationSession(
+            tutor: tutor,
+            speakGreetingOnStart: false,
+            usesLiveAudio: false
+        )
+    )
 }

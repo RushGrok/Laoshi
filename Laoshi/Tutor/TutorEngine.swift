@@ -34,6 +34,8 @@ final class TutorEngine {
     private(set) var lastPrompt = ""
     /// Last completed or cancelled tutor turn, ready for speech or display.
     private(set) var lastTurnResult: TutorTurnResult?
+    /// Last spoken-review step. Voice speaks `spokenSegments` in array order.
+    private(set) var lastReviewUtterance: ReviewUtterance?
 
     private let llm: any LLMService
     private let attention: any AttentionService
@@ -128,7 +130,7 @@ final class TutorEngine {
     /// correction logging, and level adjustment.
     @discardableResult
     func handleLearnerUtterance(_ text: String) async -> LearnerTurnOutcome {
-        guard AttentionGate.shouldRespond(using: attention) else { return .ignored }
+        guard AttentionGate.shouldRespond(utterance: text, using: attention) else { return .ignored }
         guard beginTurn(text) else { return .skipped }
         if isGenerating {
             await generationTask?.value
@@ -188,6 +190,7 @@ final class TutorEngine {
         messages.append(ChatMessage(speaker: .learner, hanzi: trimmed))
         pendingLearnerText = trimmed
         lastTurnResult = nil
+        lastReviewUtterance = nil
 
         if handleReviewIfNeeded(trimmed) {
             pendingLearnerText = ""
@@ -548,6 +551,7 @@ final class TutorEngine {
     }
 
     private func showReview(_ step: ReviewUtterance) {
+        lastReviewUtterance = step
         let reply = ChatMessage(
             speaker: .laoshi,
             hanzi: step.hanzi,
