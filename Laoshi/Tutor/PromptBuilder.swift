@@ -220,9 +220,9 @@ enum PromptBuilder {
         let said = utterance.trimmingCharacters(in: .whitespacesAndNewlines)
         switch level {
         case .beginner:
-            return "Learner: \(said)\nReply with HANZI, PINYIN, and ENGLISH lines."
+            return "Learner: \(said)\nReply with HANZI and ENGLISH lines. If they erred, add FIX."
         case .intermediate:
-            return "Learner: \(said)\nReply with HANZI and PINYIN lines."
+            return "Learner: \(said)\nReply with a HANZI line. If they erred, add FIX."
         case .advanced:
             return "Learner: \(said)\nReply with a HANZI line."
         }
@@ -235,8 +235,10 @@ enum PromptBuilder {
                 "Use short phrases. Teach tones first. Speak slowly.",
                 "Always reply in exactly this format:",
                 "HANZI: <characters>",
-                "PINYIN: <pinyin with tone marks>",
                 "ENGLISH: <English>",
+                "If the learner errs, also write:",
+                "FIX: 我很好",
+                "NOTE: <one short line>",
                 "Keep HANZI to one or two short sentences."
             ]
         case .intermediate:
@@ -244,17 +246,17 @@ enum PromptBuilder {
                 "Use short sentences. English scaffolding comes off.",
                 "Reply in this format:",
                 "HANZI: <characters>",
-                "PINYIN: <pinyin with tone marks>",
                 "Add ENGLISH only if the learner is stuck.",
+                "If the learner errs, add FIX: <correct Chinese>.",
                 "Keep HANZI to two short sentences."
             ]
         case .advanced:
             return [
-                "Use longer, natural Chinese. Pinyin scaffolding comes off.",
+                "Use longer, natural Chinese.",
                 "Reply in this format:",
                 "HANZI: <characters>",
-                "Add PINYIN only for a new or hard word.",
-                "Skip ENGLISH unless the learner asks."
+                "Skip ENGLISH unless the learner asks.",
+                "If the learner errs, add FIX: <correct Chinese>."
             ]
         }
     }
@@ -267,13 +269,10 @@ enum PromptBuilder {
             switch level {
             case .beginner:
                 var lines = ["HANZI: \(turn.hanzi)"]
-                if !turn.pinyin.isEmpty { lines.append("PINYIN: \(turn.pinyin)") }
                 if !turn.english.isEmpty { lines.append("ENGLISH: \(turn.english)") }
                 return lines.joined(separator: "\n")
             case .intermediate:
-                var lines = ["HANZI: \(turn.hanzi)"]
-                if !turn.pinyin.isEmpty { lines.append("PINYIN: \(turn.pinyin)") }
-                return lines.joined(separator: "\n")
+                return "HANZI: \(turn.hanzi)"
             case .advanced:
                 return turn.hanzi
             }

@@ -16,17 +16,19 @@ struct PromptBuilderTests {
         #expect(built.user.contains("你好"))
     }
 
-    @Test func beginnerPromptKeepsPinyinEnglishAndToneFirstTeaching() {
+    @Test func beginnerPromptKeepsEnglishAndToneFirstTeaching() {
         let built = PromptBuilder.build(
             PromptContext(level: .beginner, model: .qwen0_5B, learnerUtterance: "我很好")
         )
 
         #expect(built.system.contains("Teach tones first"))
         #expect(built.system.contains("HANZI:"))
-        #expect(built.system.contains("PINYIN:"))
         #expect(built.system.contains("ENGLISH:"))
+        #expect(built.system.contains("FIX: 我很好"))
+        #expect(!built.system.contains("PINYIN:"))
         #expect(built.system.contains("short phrases"))
-        #expect(built.user.contains("HANZI, PINYIN, and ENGLISH"))
+        #expect(built.user.contains("HANZI and ENGLISH"))
+        #expect(!built.user.contains("PINYIN"))
     }
 
     @Test func intermediatePromptDropsEnglishScaffolding() {
@@ -36,22 +38,33 @@ struct PromptBuilderTests {
 
         #expect(built.system.contains("Level: intermediate."))
         #expect(built.system.contains("English scaffolding comes off"))
-        #expect(built.system.contains("PINYIN:"))
+        #expect(!built.system.contains("PINYIN:"))
         #expect(!built.system.contains("ENGLISH: <English>"))
-        #expect(built.user.contains("HANZI and PINYIN"))
-        #expect(!built.user.contains("ENGLISH"))
+        #expect(built.system.contains("FIX:"))
+        #expect(built.user.contains("HANZI line"))
+        #expect(!built.user.contains("PINYIN"))
     }
 
-    @Test func advancedPromptDropsPinyinAndAsksForNaturalChinese() {
+    @Test func advancedPromptAsksForNaturalChinese() {
         let built = PromptBuilder.build(
             PromptContext(level: .advanced, model: .qwen1_5B, learnerUtterance: "最近工作忙吗")
         )
 
         #expect(built.system.contains("Level: advanced."))
         #expect(built.system.contains("natural Chinese"))
-        #expect(built.system.contains("Pinyin scaffolding comes off"))
+        #expect(!built.system.contains("PINYIN:"))
         #expect(built.user.contains("HANZI line"))
         #expect(!built.user.contains("PINYIN"))
+    }
+
+    @Test func promptsDoNotAskTheModelForPinyin() {
+        for level in LearnerLevel.allCases {
+            let built = PromptBuilder.build(
+                PromptContext(level: level, model: .qwen0_5B, learnerUtterance: "你好")
+            )
+            #expect(!built.system.contains("PINYIN:"))
+            #expect(!built.user.contains("PINYIN"))
+        }
     }
 
     @Test func halfBillionBudgetIsSmallerThanOnePointFive() {
@@ -111,8 +124,9 @@ struct PromptBuilderTests {
                 learnerUtterance: "我很好"
             )
         )
-        #expect(beginner.rendered.contains("PINYIN: Nǐ hǎo!"))
+        #expect(!beginner.rendered.contains("PINYIN:"))
         #expect(beginner.rendered.contains("ENGLISH: Hi!"))
+        #expect(beginner.rendered.contains("HANZI: 你好！"))
 
         let advanced = PromptBuilder.build(
             PromptContext(

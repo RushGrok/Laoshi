@@ -2,6 +2,8 @@ import Foundation
 
 extension MockLLMService {
     /// Structured canned reply for tutor-brain tests and later engine wiring.
+    /// The mock emits HANZI / ENGLISH / FIX, matching the prompt format.
+    /// Pinyin is generated later by `TutorReplyPostProcessor`.
     /// `generate(prompt:)` still streams the original Chinese-only canned text
     /// so existing mock streaming stays unchanged.
     static func structuredReply(

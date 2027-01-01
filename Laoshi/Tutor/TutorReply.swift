@@ -1,7 +1,8 @@
 import Foundation
 
-/// Parsed tutor reply. `hanzi`, `pinyin`, and `english` map onto ChatMessage
-/// from sprint 4 so TutorEngine can fill the live caption later.
+/// Parsed tutor reply. After `TutorReplyPostProcessor`, `hanzi`, `pinyin`, and
+/// `english` map onto ChatMessage from sprint 4. Parser pinyin is only a
+/// fallback hint; generated pinyin wins in post-processing.
 struct TutorReply: Sendable, Equatable {
     var hanzi: String
     var pinyin: String
@@ -47,19 +48,13 @@ enum TutorReplyFormat {
         var lines = ["HANZI: \(reply.hanzi)"]
         switch level {
         case .beginner:
-            lines.append("PINYIN: \(reply.pinyin)")
             lines.append("ENGLISH: \(reply.english)")
         case .intermediate:
-            if !reply.pinyin.isEmpty {
-                lines.append("PINYIN: \(reply.pinyin)")
-            }
             if !reply.english.isEmpty {
                 lines.append("ENGLISH: \(reply.english)")
             }
         case .advanced:
-            if !reply.pinyin.isEmpty {
-                lines.append("PINYIN: \(reply.pinyin)")
-            }
+            break
         }
         if !reply.correction.isEmpty {
             lines.append("FIX: \(reply.correction)")

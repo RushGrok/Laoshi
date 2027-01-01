@@ -112,8 +112,8 @@ struct TutorReplyParserTests {
 
         #expect(!reply.usedFallback)
         #expect(reply.hanzi.contains("中文老师"))
-        #expect(!reply.pinyin.isEmpty)
         #expect(!reply.english.isEmpty)
+        #expect(!raw.contains("PINYIN:"))
     }
 
     @Test func mockCorrectionReplyAsksTheLearnerToTryAgain() {
