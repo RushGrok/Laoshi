@@ -39,6 +39,7 @@ struct MLXGenerationReport: Equatable, Sendable {
 final class MLXLLMService: LLMService, Sendable {
     private struct State: Sendable {
         var loadedModel: ModelChoice?
+        var requestedModel: ModelChoice = .default
         var isCancelled = false
         var lastReport = MLXGenerationReport(
             model: nil,
@@ -81,6 +82,7 @@ final class MLXLLMService: LLMService, Sendable {
     }
 
     func load(model: ModelChoice) async throws {
+        state.withLock { $0.requestedModel = model }
         #if targetEnvironment(simulator)
         _ = model
         throw MLXLLMServiceError.simulatorUnsupported
@@ -149,9 +151,12 @@ final class MLXLLMService: LLMService, Sendable {
                     continuation.finish(throwing: error)
                 }
             }
-            continuation.onTermination = { _ in
-                task.cancel()
-                self.cancel()
+            continuation.onTermination = { termination in
+                // A normal finish must not cancel a later reply. Only this
+                // stream's task is cancelled, and only when the reader stopped.
+                if GenerationStreamTermination.shouldCancelOwnTask(termination) {
+                    task.cancel()
+                }
             }
             _ = task
         }
@@ -220,6 +225,10 @@ final class MLXLLMService: LLMService, Sendable {
         prompt: String,
         continuation: AsyncThrowingStream<String, Error>.Continuation
     ) async throws {
+        if containerBox.withLock({ $0 }) == nil {
+            let requested = state.withLock { $0.requestedModel }
+            try await load(model: requested)
+        }
         guard let container = containerBox.withLock({ $0 }) else {
             throw MLXLLMServiceError.modelNotLoaded
         }
@@ -227,8 +236,7 @@ final class MLXLLMService: LLMService, Sendable {
         Memory.peakMemory = 0
         let started = ContinuousClock.now
         var firstTokenAt: ContinuousClock.Instant?
-        var tokenCount = 0
-        var lastTokenAt = started
+        var completion: GenerateCompletionInfo?
 
         // Feed the already-rendered Qwen template. Do not apply a second chat template.
         let session = try await container.perform { context -> (
@@ -274,11 +282,9 @@ final class MLXLLMService: LLMService, Sendable {
                     if firstTokenAt == nil {
                         firstTokenAt = .now
                     }
-                    tokenCount += 1
-                    lastTokenAt = .now
                     continuation.yield(cleaned)
-                case .info:
-                    break
+                case .info(let info):
+                    completion = info
                 default:
                     break
                 }
@@ -291,17 +297,14 @@ final class MLXLLMService: LLMService, Sendable {
         generationTaskBox.withLock { $0 = nil }
 
         if Task.isCancelled || isCancelled {
-            logger.info("Generation cancelled after \(tokenCount, privacy: .public) chunks")
+            logger.info("Generation cancelled")
         }
 
+        // TTFT stays on our clock. Token count, prompt time, and tok/s come from MLX.
         let ttft = firstTokenAt.map { started.duration(to: $0) }
-        let tps: Double
-        if tokenCount >= 2, let firstTokenAt {
-            let elapsed = firstTokenAt.duration(to: lastTokenAt).seconds
-            tps = elapsed > 0 ? Double(tokenCount - 1) / elapsed : 0
-        } else {
-            tps = 0
-        }
+        let tokenCount = completion?.generationTokenCount ?? 0
+        let tps = completion?.tokensPerSecond ?? 0
+        let promptTime = completion?.promptTime ?? 0
         let peak = max(UInt64(Memory.peakMemory), ProcessMemory.footprintBytes())
         let report = MLXGenerationReport(
             model: loadedModel,
@@ -309,6 +312,9 @@ final class MLXLLMService: LLMService, Sendable {
             tokensPerSecond: tps,
             tokenCount: tokenCount,
             peakMemoryBytes: peak
+        )
+        logger.info(
+            "MLX completion promptTime=\(promptTime, privacy: .public)s tokens=\(tokenCount, privacy: .public) tokPerSec=\(tps, privacy: .public)"
         )
         state.withLock { state in
             state.lastReport = report
@@ -328,4 +334,16 @@ final class MLXLLMService: LLMService, Sendable {
         throw MLXLLMServiceError.simulatorUnsupported
     }
     #endif
+}
+
+/// Stream termination policy. A finished reply must not cancel the next one.
+enum GenerationStreamTermination {
+    static func shouldCancelOwnTask(
+        _ termination: AsyncThrowingStream<String, Error>.Continuation.Termination
+    ) -> Bool {
+        if case .cancelled = termination {
+            return true
+        }
+        return false
+    }
 }

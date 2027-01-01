@@ -54,10 +54,6 @@ targets:
         product: MLXLMCommon
       - package: swift-transformers
         product: Tokenizers
-    entitlements:
-      path: Laoshi/Laoshi.entitlements
-      properties:
-        com.apple.developer.kernel.increased-memory-limit: true
     settings:
       base:
         PRODUCT_NAME: Laoshi

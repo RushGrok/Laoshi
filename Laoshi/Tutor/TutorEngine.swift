@@ -39,6 +39,8 @@ final class TutorEngine {
     private(set) var lastReviewUtterance: ReviewUtterance?
 
     private let llm: any LLMService
+    /// Reloads the model after a memory warning or background unload.
+    var ensureModelLoaded: (@MainActor () async -> Void)?
     private let attention: any AttentionService
     private let uiFlushInterval: Duration
     private let levelAdjuster: LevelAdjuster
@@ -251,6 +253,7 @@ final class TutorEngine {
     }
 
     private func consumeStream(prompt: String) async {
+        await ensureModelLoaded?()
         do {
             for try await token in llm.generate(prompt: prompt) {
                 try Task.checkCancellation()
@@ -347,7 +350,7 @@ final class TutorEngine {
 
         pendingLearnerText = ""
 
-        metrics = GenerationMetricsSnapshot(meter: meter, peakMemoryBytes: currentPeakMemoryBytes())
+        metrics = finishedMetrics()
         logGenerationMetrics()
         pendingLearnerText = ""
         clearLiveTurn()
@@ -596,6 +599,19 @@ final class TutorEngine {
     private func elapsedSinceStart() -> Duration {
         guard let generationStartedAt else { return .zero }
         return generationStartedAt.duration(to: ContinuousClock.now)
+    }
+
+    private func finishedMetrics() -> GenerationMetricsSnapshot {
+        var snapshot = GenerationMetricsSnapshot(meter: meter, peakMemoryBytes: currentPeakMemoryBytes())
+        if let mlx = llm as? MLXLLMService {
+            let report = mlx.lastReport
+            snapshot.tokensPerSecond = report.tokensPerSecond
+            snapshot.tokenCount = report.tokenCount
+            if snapshot.timeToFirstToken == nil {
+                snapshot.timeToFirstToken = report.timeToFirstToken
+            }
+        }
+        return snapshot
     }
 
     private func currentPeakMemoryBytes() -> UInt64 {

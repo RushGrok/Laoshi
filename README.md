@@ -72,7 +72,7 @@ The download manager and the on-device MLX runtime are both in the tree. First l
 
 1. Clone this repo and open `Laoshi.xcodeproj` in Xcode.
 2. Sign in with a free Apple ID: Xcode → Settings → Accounts, add the Apple ID.
-3. Set signing locally. Do not commit a team ID or a personal bundle ID. On this Mac, use Personal Team `RRFKNSF663` and bundle ID `com.coltonsullivan.laoshi`. Set those in the Laoshi target’s **Signing & Capabilities**, or write them into an untracked `Config/Local.xcconfig` (gitignored). `Config/Laoshi.xcconfig` optionally includes that file and otherwise keeps `DEVELOPMENT_TEAM` empty and `PRODUCT_BUNDLE_IDENTIFIER = com.example.laoshi`.
+3. Set signing locally. Do not commit a team ID or a personal bundle ID. On this Mac, use Personal Team `RRFKNSF663` and bundle ID `com.coltonsullivan.laoshi`. Set those in the Laoshi target’s **Signing & Capabilities**, or write them into an untracked `Config/Local.xcconfig` (gitignored). `Config/Laoshi.xcconfig` optionally includes that file and otherwise keeps `DEVELOPMENT_TEAM` empty and `PRODUCT_BUNDLE_IDENTIFIER = com.example.laoshi`. If signing fails on "Increased Memory Limit", set `CODE_SIGN_ENTITLEMENTS` to `Laoshi/Laoshi-NoExtraMemory.entitlements` in `Local.xcconfig`.
 4. Connect the iPhone or iPad and trust the computer if prompted.
 5. On the device, enable Developer Mode: Settings → Privacy & Security → Developer Mode, then restart when asked.
 6. Trust the developer certificate: Settings → General → VPN & Device Management.

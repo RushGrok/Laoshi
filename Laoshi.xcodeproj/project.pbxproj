@@ -238,6 +238,7 @@
 		F38C895B76608041DA0FA532 /* TutorEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorEngine.swift; sourceTree = "<group>"; };
 		F3DDD281F8616721287E632E /* ReviewScoringTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewScoringTests.swift; sourceTree = "<group>"; };
 		F693ABF7AB88BA2B72DD4FF9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F6E1530FF1BC8EACF3E4B97D /* Laoshi-NoExtraMemory.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Laoshi-NoExtraMemory.entitlements"; sourceTree = "<group>"; };
 		F7198F82F7096028E8D272E8 /* LaoshiApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaoshiApp.swift; sourceTree = "<group>"; };
 		F71E28D1847BD9D0E93A2D89 /* TeachingPlanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeachingPlanTests.swift; sourceTree = "<group>"; };
 		FBEC24A73592125D7CD06E82 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
@@ -417,6 +418,7 @@
 			isa = PBXGroup;
 			children = (
 				F693ABF7AB88BA2B72DD4FF9 /* Assets.xcassets */,
+				F6E1530FF1BC8EACF3E4B97D /* Laoshi-NoExtraMemory.entitlements */,
 				372C1212208AAAE8CA05B619 /* Laoshi.entitlements */,
 				F7198F82F7096028E8D272E8 /* LaoshiApp.swift */,
 				33B3CDF307256BD0ED4A6551 /* App */,
@@ -735,7 +737,6 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Laoshi/Laoshi.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -894,7 +895,6 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Laoshi/Laoshi.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;

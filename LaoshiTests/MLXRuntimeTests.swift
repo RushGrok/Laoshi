@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import Laoshi
 
@@ -175,6 +176,46 @@ struct MLXRuntimeTests {
         #expect(kind == .mock)
     }
 
+    @Test @MainActor func reloadBeforeGenerateRecoversAfterUnload() async throws {
+        let llm = LoadRequiredMockLLM()
+        try await llm.load(model: .default)
+        let tutor = TutorEngine(
+            llm: llm,
+            uiFlushInterval: .milliseconds(10),
+            restorePersistedLevel: false
+        )
+        tutor.ensureModelLoaded = {
+            try? await llm.load(model: tutor.model)
+        }
+
+        await llm.unload()
+        #expect(llm.isLoaded == false)
+
+        tutor.send("你好")
+        try await waitUntil(timeout: .seconds(3)) {
+            !tutor.isGenerating && (tutor.messages.last?.speaker == .laoshi)
+        }
+
+        #expect(llm.isLoaded)
+        #expect(tutor.messages.last?.hanzi.contains("你好") == true)
+    }
+
+    @Test func finishedStreamDoesNotCancelTheNextGeneration() async throws {
+        let slot = GenerationSlot()
+        let first = slot.start()
+        slot.finish(first, termination: .finished(nil))
+        let second = slot.start()
+        // A late finish from the previous reply must leave the new task alone.
+        slot.finish(first, termination: .finished(nil))
+        try await Task.sleep(for: .milliseconds(30))
+        #expect(!second.isCancelled)
+
+        slot.finish(second, termination: .cancelled)
+        #expect(second.isCancelled)
+        #expect(GenerationStreamTermination.shouldCancelOwnTask(.finished(nil)) == false)
+        #expect(GenerationStreamTermination.shouldCancelOwnTask(.cancelled))
+    }
+
     @Test func deviceLaunchArgumentCanForceMock() {
         let defaults = UserDefaults(suiteName: "laoshi.runtime.mock") ?? .standard
         defaults.set(true, forKey: LLMRuntimeAvailability.useMLXDefaultsKey)
@@ -187,3 +228,83 @@ struct MLXRuntimeTests {
         #expect(kind == .mock)
     }
 }
+
+/// Mock that refuses to generate until `load` runs again.
+private final class LoadRequiredMockLLM: LLMService, Sendable {
+    private let loaded = Mutex(false)
+
+    var isLoaded: Bool {
+        loaded.withLock { $0 }
+    }
+
+    func load(model: ModelChoice) async throws {
+        _ = model
+        loaded.withLock { $0 = true }
+    }
+
+    func unload() async {
+        loaded.withLock { $0 = false }
+    }
+
+    nonisolated func generate(prompt: String) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                guard self.isLoaded else {
+                    continuation.finish(throwing: MLXLLMServiceError.modelNotLoaded)
+                    return
+                }
+                for token in MockLLMService.tokenize(MockLLMService.structuredReply(for: prompt)) {
+                    continuation.yield(token)
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { termination in
+                if GenerationStreamTermination.shouldCancelOwnTask(termination) {
+                    task.cancel()
+                }
+            }
+        }
+    }
+
+    nonisolated func cancel() {}
+}
+
+/// Records whether a late stream termination cancels a newer generation task.
+private final class GenerationSlot: @unchecked Sendable {
+    private var current: Task<Void, Never>?
+
+    func start() -> Task<Void, Never> {
+        let task = Task<Void, Never> {
+            try? await Task.sleep(for: .seconds(5))
+        }
+        current = task
+        return task
+    }
+
+    func finish(
+        _ task: Task<Void, Never>,
+        termination: AsyncThrowingStream<String, Error>.Continuation.Termination
+    ) {
+        if GenerationStreamTermination.shouldCancelOwnTask(termination) {
+            task.cancel()
+        }
+    }
+}
+
+private func waitUntil(
+    timeout: Duration,
+    poll: Duration = .milliseconds(15),
+    condition: @escaping @MainActor () async -> Bool
+) async throws {
+    let deadline = ContinuousClock.now + timeout
+    while ContinuousClock.now < deadline {
+        if await condition() {
+            return
+        }
+        try await Task.sleep(for: poll)
+    }
+    Issue.record("Timed out waiting for condition")
+    throw TimeoutError()
+}
+
+private struct TimeoutError: Error {}

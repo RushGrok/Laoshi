@@ -68,6 +68,10 @@ final class AppSession {
         let runtime = LLMRuntimeController(llm: llm)
         runtime.attach(tutor: tutor)
         self.runtime = runtime
+        tutor.ensureModelLoaded = { [weak runtime, weak downloads, weak tutor] in
+            let requested = downloads?.activeModel ?? tutor?.model
+            await runtime?.loadIfNeeded(requested: requested)
+        }
         let runningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         self.conversation = VoiceConversationSession(
             tutor: tutor,
