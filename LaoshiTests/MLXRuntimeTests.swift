@@ -16,7 +16,8 @@ struct MLXRuntimeTests {
         let sampling = SamplingConfiguration.tutoring
         #expect(sampling.temperature >= 0.6 && sampling.temperature <= 0.7)
         #expect(sampling.topP == 0.9)
-        #expect(sampling.maxTokens > 0)
+        #expect(sampling.maxTokens == ThermalPowerPolicy.nominalMaxTokens)
+        #expect(sampling.maxTokens <= 192)
         #expect(sampling.repetitionPenalty >= 1)
         #expect(sampling.clamped().temperature == sampling.temperature)
     }

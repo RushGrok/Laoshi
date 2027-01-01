@@ -9,9 +9,11 @@ enum TutorSettings {
 struct SettingsView: View {
     @Bindable var downloads: ModelDownloadController
     @Environment(\.dismiss) private var dismiss
-    @AppStorage(TutorSettings.showGenerationMetricsKey) private var showGenerationMetrics = false
     @AppStorage(TutorSettings.chineseVoiceKey) private var chineseVoiceRaw = ChineseVoice.mainland.rawValue
+    #if DEBUG
+    @AppStorage(TutorSettings.showGenerationMetricsKey) private var showGenerationMetrics = false
     @AppStorage(TutorSettings.useMLXRuntimeKey) private var useMLXRuntime = true
+    #endif
     @State private var pendingDelete: ModelChoice?
 
     var body: some View {
@@ -88,6 +90,7 @@ struct SettingsView: View {
                     Text("Switching to a model that is already downloaded does not use the network. Deleting a model frees its space.")
                 }
 
+                #if DEBUG
                 Section {
                     Toggle("Show generation metrics", isOn: $showGenerationMetrics)
                     Toggle("Use on-device MLX model", isOn: $useMLXRuntime)
@@ -97,6 +100,7 @@ struct SettingsView: View {
                 } footer: {
                     Text(runtimeFooter)
                 }
+                #endif
             }
             .navigationTitle("Settings")
             .confirmationDialog(
@@ -127,12 +131,14 @@ struct SettingsView: View {
         }
     }
 
+    #if DEBUG
     private var runtimeFooter: String {
         if LLMRuntimeAvailability.isMLXSupported {
             return "Shows time to first token, tokens per second, and peak memory. Turn MLX off to use the mock replies. Restart Laoshi after changing the runtime."
         }
         return "The simulator always uses mock replies. MLX needs a real iPhone or iPad GPU. Metrics still show mock timing."
     }
+    #endif
 }
 
 #Preview {

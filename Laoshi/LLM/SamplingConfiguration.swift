@@ -13,7 +13,7 @@ struct SamplingConfiguration: Equatable, Sendable {
     static let tutoring = SamplingConfiguration(
         temperature: 0.65,
         topP: 0.9,
-        maxTokens: 256,
+        maxTokens: ThermalPowerPolicy.nominalMaxTokens,
         repetitionPenalty: 1.05,
         repetitionContextSize: 64
     )
@@ -21,7 +21,7 @@ struct SamplingConfiguration: Equatable, Sendable {
     init(
         temperature: Float = 0.65,
         topP: Float = 0.9,
-        maxTokens: Int = 256,
+        maxTokens: Int = ThermalPowerPolicy.nominalMaxTokens,
         repetitionPenalty: Float = 1.05,
         repetitionContextSize: Int = 64
     ) {

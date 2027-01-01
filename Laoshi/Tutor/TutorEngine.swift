@@ -39,8 +39,10 @@ final class TutorEngine {
     private(set) var lastReviewUtterance: ReviewUtterance?
 
     private let llm: any LLMService
-    /// Reloads the model after a memory warning or background unload.
+    /// Reloads the model after a memory warning, background, or idle unload.
     var ensureModelLoaded: (@MainActor () async -> Void)?
+    /// Restarts the runtime idle timer when a turn starts or finishes.
+    var onRuntimeActivity: (@MainActor () -> Void)?
     private let attention: any AttentionService
     private let uiFlushInterval: Duration
     private let levelAdjuster: LevelAdjuster
@@ -246,25 +248,39 @@ final class TutorEngine {
         generationStartedAt = ContinuousClock.now
         bumpScroll()
 
-        generationTask = Task { @MainActor [weak self] in
+        onRuntimeActivity?()
+        generationTask = Task { [weak self] in
             guard let self else { return }
             await self.consumeStream(prompt: prompt)
         }
     }
 
-    private func consumeStream(prompt: String) async {
+    nonisolated private func consumeStream(prompt: String) async {
+        let llm = await MainActor.run { () -> any LLMService in
+            self.onRuntimeActivity?()
+            return self.llm
+        }
         await ensureModelLoaded?()
         do {
+            // Drain tokens off the UI actor. Each record hop is a cheap MainActor call.
             for try await token in llm.generate(prompt: prompt) {
                 try Task.checkCancellation()
-                record(token: token)
+                await MainActor.run {
+                    self.record(token: token)
+                }
             }
             try Task.checkCancellation()
-            finishGeneration(cancelled: false)
+            await MainActor.run {
+                self.finishGeneration(cancelled: false)
+            }
         } catch is CancellationError {
-            finishGeneration(cancelled: true)
+            await MainActor.run {
+                self.finishGeneration(cancelled: true)
+            }
         } catch {
-            finishGeneration(cancelled: true)
+            await MainActor.run {
+                self.finishGeneration(cancelled: true)
+            }
         }
     }
 
@@ -358,6 +374,7 @@ final class TutorEngine {
         generationTask = nil
         generationStartedAt = nil
         bumpScroll()
+        onRuntimeActivity?()
     }
 
     private func scoreCompletedTurn(reply: TutorReply) {
