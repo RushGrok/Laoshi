@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct LaoshiApp: App {
+    @UIApplicationDelegateAdaptor(BackgroundDownloadDelegate.self) private var downloadDelegate
     @State private var session = AppSession()
 
     private let container: ModelContainer
@@ -13,7 +14,11 @@ struct LaoshiApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView(tutor: session.tutor, conversation: session.conversation)
+            ContentView(
+                tutor: session.tutor,
+                conversation: session.conversation,
+                downloads: session.downloads
+            )
         }
         .modelContainer(container)
     }
@@ -24,6 +29,8 @@ struct LaoshiApp: App {
 final class AppSession {
     let tutor: TutorEngine
     let conversation: VoiceConversationSession
+    let downloads: ModelDownloadController
+    private let backgroundDownloader: BackgroundModelDownloader
 
     init() {
         let tutor = TutorEngine(
@@ -38,5 +45,31 @@ final class AppSession {
             speakGreetingOnStart: !runningTests,
             usesLiveAudio: !runningTests
         )
+
+        let storage: ModelStorage
+        if let applicationStorage = try? ModelStorage.applicationSupport() {
+            storage = applicationStorage
+        } else {
+            let fallbackRoot = FileManager.default.temporaryDirectory.appending(path: "LaoshiModels", directoryHint: .isDirectory)
+            storage = ModelStorage(rootDirectory: fallbackRoot)
+        }
+        let downloader = BackgroundModelDownloader(storage: storage)
+        self.backgroundDownloader = downloader
+        let manager = ModelDownloadManager(storage: storage, downloader: downloader)
+        let locator = DownloadedModelLocator(storage: storage)
+        let downloads = ModelDownloadController(manager: manager, locator: locator)
+        self.downloads = downloads
+
+        BackgroundDownloadDelegate.onBackgroundEvents = { identifier, completion in
+            guard identifier == BackgroundModelDownloader.sessionIdentifier else {
+                completion()
+                return
+            }
+            downloader.handleBackgroundEvents(completionHandler: completion)
+        }
+
+        // The runtime agent will construct MLXLLMService with this locator:
+        // MLXLLMService(locator: downloads.locator)
+        _ = downloads.locator
     }
 }

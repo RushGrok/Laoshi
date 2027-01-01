@@ -4,11 +4,12 @@ import SwiftUI
 struct ContentView: View {
     @Bindable var tutor: TutorEngine
     var conversation: VoiceConversationSession
+    @Bindable var downloads: ModelDownloadController
     @Environment(\.modelContext) private var modelContext
 
     var body: some View {
         NavigationStack {
-            TutorView(tutor: tutor, conversation: conversation)
+            TutorView(tutor: tutor, conversation: conversation, downloads: downloads)
                 .toolbar(.hidden, for: .navigationBar)
         }
         .onAppear {
@@ -25,7 +26,8 @@ struct ContentView: View {
             tutor: tutor,
             speakGreetingOnStart: false,
             usesLiveAudio: false
-        )
+        ),
+        downloads: PreviewModelDownload.controller
     )
     .modelContainer(for: LaoshiSchemaV2.models, inMemory: true)
 }

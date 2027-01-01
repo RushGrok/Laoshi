@@ -6,9 +6,11 @@ enum TutorSettings {
 }
 
 struct SettingsView: View {
+    @Bindable var downloads: ModelDownloadController
     @Environment(\.dismiss) private var dismiss
     @AppStorage(TutorSettings.showGenerationMetricsKey) private var showGenerationMetrics = false
     @AppStorage(TutorSettings.chineseVoiceKey) private var chineseVoiceRaw = ChineseVoice.mainland.rawValue
+    @State private var pendingDelete: ModelChoice?
 
     var body: some View {
         NavigationStack {
@@ -39,6 +41,52 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    LabeledContent("Chosen model", value: downloads.chosenModel.shortName)
+                    LabeledContent("Active model", value: downloads.activeModel?.shortName ?? "None")
+                    if downloads.activeModel != downloads.chosenModel {
+                        Text("The active model can differ from the chosen model when the runtime falls back to a smaller model that is already on this device.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(ModelChoice.allCases, id: \.self) { choice in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Button {
+                                Task { await downloads.choose(choice) }
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(choice.displayName)
+                                            .foregroundStyle(.primary)
+                                        Text("\(choice.sizeDescription) · \(downloads.state(for: choice).rawValue)")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    if downloads.chosenModel == choice {
+                                        Image(systemName: "checkmark.circle.fill")
+                                    }
+                                }
+                            }
+                            if downloads.state(for: choice) == .ready {
+                                Button("Delete \(choice.shortName)", role: .destructive) {
+                                    pendingDelete = choice
+                                }
+                                .font(.caption)
+                            }
+                        }
+                    }
+                    if downloads.recommendsSmallModel {
+                        Text("This device has about 4 GB of memory. 0.5B is the smaller, faster choice.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("Model")
+                } footer: {
+                    Text("Switching to a model that is already downloaded does not use the network. Deleting a model frees its space.")
+                }
+
+                Section {
                     Toggle("Show generation metrics", isOn: $showGenerationMetrics)
                 } header: {
                     Text("Debug")
@@ -47,6 +95,24 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .confirmationDialog(
+                "Delete this model?",
+                isPresented: Binding(
+                    get: { pendingDelete != nil },
+                    set: { if !$0 { pendingDelete = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button("Delete", role: .destructive) {
+                    if let pendingDelete {
+                        Task { await downloads.delete(pendingDelete) }
+                    }
+                    pendingDelete = nil
+                }
+                Button("Cancel", role: .cancel) {
+                    pendingDelete = nil
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
@@ -59,5 +125,5 @@ struct SettingsView: View {
 }
 
 #Preview {
-    SettingsView()
+    SettingsView(downloads: PreviewModelDownload.controller)
 }

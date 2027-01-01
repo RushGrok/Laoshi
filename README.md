@@ -57,7 +57,7 @@ flowchart LR
 
 ## Status
 
-Sprint 7 voice is in the tree on top of streaming chat and the tutor brain: always-on on-device listening while the app is open, sentence-by-sentence spoken replies, barge-in, and a shared mic tap for later tone training. The real MLX runtime still lands in sprints 2–3. The app is beginner-first, runs on iPhone and iPad, and is always listening while open. Later, only the Qwen2.5 0.5B and 1.5B models ship.
+The model download manager is in the tree: first launch downloads Qwen2.5 0.5B or 1.5B once into Application Support/LaoshiModels, then later launches stay offline. Settings can switch or delete a model. The real MLX runtime still loads from the directory `DownloadedModelLocator` returns. The app is beginner-first, runs on iPhone and iPad, and is always listening while open. Only the Qwen2.5 0.5B and 1.5B models ship.
 
 ![Laoshi home screen with Teacher Colton](docs/screenshots/home.png)
 

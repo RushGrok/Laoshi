@@ -3,6 +3,7 @@ import SwiftUI
 struct TutorView: View {
     @Bindable var tutor: TutorEngine
     var conversation: VoiceConversationSession
+    @Bindable var downloads: ModelDownloadController
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(TutorSettings.showGenerationMetricsKey) private var showGenerationMetrics = false
@@ -46,7 +47,7 @@ struct TutorView: View {
         .sheet(item: $presentedSheet) { sheet in
             switch sheet {
             case .settings:
-                SettingsView()
+                SettingsView(downloads: downloads)
             case .history:
                 HistoryView()
             case .progress:
@@ -58,12 +59,26 @@ struct TutorView: View {
                 isBreathing = true
             }
             conversation.chineseVoice = ChineseVoice(rawValue: chineseVoiceRaw) ?? .mainland
-            Task { await conversation.start() }
+            Task {
+                await downloads.prepareChosenModel()
+                if downloads.isReadyForConversation {
+                    await conversation.start()
+                }
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
-                Task { await conversation.start() }
+                Task {
+                    if downloads.isReadyForConversation {
+                        await conversation.start()
+                    } else {
+                        await downloads.prepareChosenModel()
+                        if downloads.isReadyForConversation {
+                            await conversation.start()
+                        }
+                    }
+                }
             case .background:
                 conversation.pause()
             default:
@@ -118,9 +133,15 @@ struct TutorView: View {
                 .frame(maxWidth: isPad ? 640 : .infinity)
                 .padding(.horizontal, isPad ? 48 : 16)
 
+            if !downloads.isReadyForConversation || downloads.isPreparing {
+                ModelDownloadView(controller: downloads)
+                    .padding(.horizontal, isPad ? 48 : 16)
+            }
+
             composer
                 .frame(maxWidth: isPad ? 640 : .infinity)
                 .padding(.horizontal, isPad ? 48 : 16)
+                .disabled(!downloads.isReadyForConversation)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -135,7 +156,11 @@ struct TutorView: View {
 
             VStack(spacing: 10) {
                 transcript(isPad: true)
+                if !downloads.isReadyForConversation || downloads.isPreparing {
+                    ModelDownloadView(controller: downloads)
+                }
                 composer
+                    .disabled(!downloads.isReadyForConversation)
             }
             .frame(maxWidth: 520)
         }
@@ -303,6 +328,7 @@ private enum TutorSheet: String, Identifiable {
             tutor: tutor,
             speakGreetingOnStart: false,
             usesLiveAudio: false
-        )
+        ),
+        downloads: PreviewModelDownload.controller
     )
 }

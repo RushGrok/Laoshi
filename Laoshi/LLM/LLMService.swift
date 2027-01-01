@@ -1,7 +1,7 @@
 import Foundation
 import Synchronization
 
-enum ModelChoice: String, CaseIterable, Sendable {
+public enum ModelChoice: String, CaseIterable, Codable, Sendable {
     case qwen0_5B
     case qwen1_5B
     // 3B may come later for 8 GB devices.
