@@ -9,3 +9,8 @@ DEVELOPMENT_TEAM =
 CODE_SIGN_STYLE = Automatic
 IPHONEOS_DEPLOYMENT_TARGET = 18.0
 TARGETED_DEVICE_FAMILY = 1,2
+CODE_SIGN_ENTITLEMENTS = Laoshi/Laoshi.entitlements
+
+// Optional untracked override for a local team ID and bundle ID.
+// Create Config/Local.xcconfig yourself. That file is gitignored.
+#include? "Local.xcconfig"

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 import SwiftData
 
 enum LearnerLevel: String, CaseIterable, Sendable {
@@ -38,6 +39,8 @@ final class TutorEngine {
     private(set) var lastReviewUtterance: ReviewUtterance?
 
     private let llm: any LLMService
+    /// Reloads the model after a memory warning or background unload.
+    var ensureModelLoaded: (@MainActor () async -> Void)?
     private let attention: any AttentionService
     private let uiFlushInterval: Duration
     private let levelAdjuster: LevelAdjuster
@@ -50,6 +53,7 @@ final class TutorEngine {
     private var batcher = TokenBatcher()
     private var meter = GenerationMeter()
     private var generationStartedAt: ContinuousClock.Instant?
+    private let logger = Logger(subsystem: "com.example.laoshi", category: "llm")
     /// Raw streamed model text, which may be tagged HANZI / ENGLISH lines.
     private var liveRaw = ""
     private var pendingLearnerText = ""
@@ -249,6 +253,7 @@ final class TutorEngine {
     }
 
     private func consumeStream(prompt: String) async {
+        await ensureModelLoaded?()
         do {
             for try await token in llm.generate(prompt: prompt) {
                 try Task.checkCancellation()
@@ -345,7 +350,8 @@ final class TutorEngine {
 
         pendingLearnerText = ""
 
-        metrics = GenerationMetricsSnapshot(meter: meter)
+        metrics = finishedMetrics()
+        logGenerationMetrics()
         pendingLearnerText = ""
         clearLiveTurn()
         isGenerating = false
@@ -593,6 +599,33 @@ final class TutorEngine {
     private func elapsedSinceStart() -> Duration {
         guard let generationStartedAt else { return .zero }
         return generationStartedAt.duration(to: ContinuousClock.now)
+    }
+
+    private func finishedMetrics() -> GenerationMetricsSnapshot {
+        var snapshot = GenerationMetricsSnapshot(meter: meter, peakMemoryBytes: currentPeakMemoryBytes())
+        if let mlx = llm as? MLXLLMService {
+            let report = mlx.lastReport
+            snapshot.tokensPerSecond = report.tokensPerSecond
+            snapshot.tokenCount = report.tokenCount
+            if snapshot.timeToFirstToken == nil {
+                snapshot.timeToFirstToken = report.timeToFirstToken
+            }
+        }
+        return snapshot
+    }
+
+    private func currentPeakMemoryBytes() -> UInt64 {
+        if let mlx = llm as? MLXLLMService {
+            return max(mlx.peakMemoryBytes, ProcessMemory.footprintBytes())
+        }
+        return ProcessMemory.footprintBytes()
+    }
+
+    private func logGenerationMetrics() {
+        let ttft = metrics.timeToFirstToken?.milliseconds ?? 0
+        logger.info(
+            "Tutor metrics ttftMs=\(ttft, privacy: .public) tokPerSec=\(self.metrics.tokensPerSecond, privacy: .public) tokens=\(self.metrics.tokenCount, privacy: .public) peakMemoryBytes=\(self.metrics.peakMemoryBytes ?? 0, privacy: .public)"
+        )
     }
 
     private static let levelDefaultsKey = "learnerLevel"

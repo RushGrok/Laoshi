@@ -17,7 +17,8 @@ struct LaoshiApp: App {
             ContentView(
                 tutor: session.tutor,
                 conversation: session.conversation,
-                downloads: session.downloads
+                downloads: session.downloads,
+                runtime: session.runtime
             )
         }
         .modelContainer(container)
@@ -30,22 +31,10 @@ final class AppSession {
     let tutor: TutorEngine
     let conversation: VoiceConversationSession
     let downloads: ModelDownloadController
+    let runtime: LLMRuntimeController
     private let backgroundDownloader: BackgroundModelDownloader
 
     init() {
-        let tutor = TutorEngine(
-            llm: MockLLMService(),
-            attention: MockAttentionService(),
-            restorePersistedLevel: true
-        )
-        self.tutor = tutor
-        let runningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-        self.conversation = VoiceConversationSession(
-            tutor: tutor,
-            speakGreetingOnStart: !runningTests,
-            usesLiveAudio: !runningTests
-        )
-
         let storage: ModelStorage
         if let applicationStorage = try? ModelStorage.applicationSupport() {
             storage = applicationStorage
@@ -68,8 +57,29 @@ final class AppSession {
             downloader.handleBackgroundEvents(completionHandler: completion)
         }
 
-        // The runtime agent will construct MLXLLMService with this locator:
-        // MLXLLMService(locator: downloads.locator)
-        _ = downloads.locator
+        let llm = LLMServiceFactory.make(locator: locator)
+        let tutor = TutorEngine(
+            llm: llm,
+            attention: MockAttentionService(),
+            model: downloads.chosenModel,
+            restorePersistedLevel: true
+        )
+        self.tutor = tutor
+        let runtime = LLMRuntimeController(llm: llm)
+        runtime.attach(tutor: tutor)
+        self.runtime = runtime
+        tutor.ensureModelLoaded = { [weak runtime, weak downloads, weak tutor] in
+            let requested = downloads?.activeModel ?? tutor?.model
+            await runtime?.loadIfNeeded(requested: requested)
+        }
+        let runningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        self.conversation = VoiceConversationSession(
+            tutor: tutor,
+            speakGreetingOnStart: !runningTests,
+            usesLiveAudio: !runningTests
+        )
+        if !runningTests {
+            runtime.start()
+        }
     }
 }

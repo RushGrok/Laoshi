@@ -9,6 +9,7 @@ struct GenerationMetricsOverlay: View {
             Text("TTFT  \(ttftText)")
             Text("TPS   \(tpsText)")
             Text("TOK   \(metrics.tokenCount)")
+            Text("MEM   \(memoryText)")
         }
         .font(.caption.monospaced())
         .foregroundStyle(Color(red: 0.12, green: 0.20, blue: 0.32))
@@ -21,7 +22,7 @@ struct GenerationMetricsOverlay: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Generation metrics")
-        .accessibilityValue("\(ttftText), \(tpsText)")
+        .accessibilityValue("\(ttftText), \(tpsText), \(memoryText)")
     }
 
     private var ttftText: String {
@@ -36,5 +37,13 @@ struct GenerationMetricsOverlay: View {
             return isGenerating ? "…" : "—"
         }
         return String(format: "%.1f tok/s", metrics.tokensPerSecond)
+    }
+
+    private var memoryText: String {
+        guard let bytes = metrics.peakMemoryBytes, bytes > 0 else {
+            return isGenerating ? "…" : "—"
+        }
+        let megabytes = Double(bytes) / 1_048_576
+        return String(format: "%.0f MB", megabytes)
     }
 }

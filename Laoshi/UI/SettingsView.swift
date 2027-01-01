@@ -3,6 +3,7 @@ import SwiftUI
 enum TutorSettings {
     static let showGenerationMetricsKey = "showGenerationMetrics"
     static let chineseVoiceKey = "chineseVoice"
+    static let useMLXRuntimeKey = LLMRuntimeAvailability.useMLXDefaultsKey
 }
 
 struct SettingsView: View {
@@ -10,6 +11,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(TutorSettings.showGenerationMetricsKey) private var showGenerationMetrics = false
     @AppStorage(TutorSettings.chineseVoiceKey) private var chineseVoiceRaw = ChineseVoice.mainland.rawValue
+    @AppStorage(TutorSettings.useMLXRuntimeKey) private var useMLXRuntime = true
     @State private var pendingDelete: ModelChoice?
 
     var body: some View {
@@ -88,10 +90,12 @@ struct SettingsView: View {
 
                 Section {
                     Toggle("Show generation metrics", isOn: $showGenerationMetrics)
+                    Toggle("Use on-device MLX model", isOn: $useMLXRuntime)
+                        .disabled(!LLMRuntimeAvailability.isMLXSupported)
                 } header: {
                     Text("Debug")
                 } footer: {
-                    Text("Shows time to first token and tokens per second while Laoshi replies.")
+                    Text(runtimeFooter)
                 }
             }
             .navigationTitle("Settings")
@@ -121,6 +125,13 @@ struct SettingsView: View {
                 }
             }
         }
+    }
+
+    private var runtimeFooter: String {
+        if LLMRuntimeAvailability.isMLXSupported {
+            return "Shows time to first token, tokens per second, and peak memory. Turn MLX off to use the mock replies. Restart Laoshi after changing the runtime."
+        }
+        return "The simulator always uses mock replies. MLX needs a real iPhone or iPad GPU. Metrics still show mock timing."
     }
 }
 
