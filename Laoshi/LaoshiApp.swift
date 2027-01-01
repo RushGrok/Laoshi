@@ -5,11 +5,17 @@ import SwiftUI
 struct LaoshiApp: App {
     @State private var session = AppSession()
 
+    private let container: ModelContainer
+
+    init() {
+        container = LaoshiStore.makeAppContainer()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView(tutor: session.tutor, conversation: session.conversation)
         }
-        .modelContainer(for: [KnownWord.self, Mistake.self])
+        .modelContainer(container)
     }
 }
 
@@ -17,7 +23,7 @@ struct LaoshiApp: App {
 @Observable
 final class AppSession {
     let tutor: TutorEngine
-    let conversation: ConversationSession
+    let conversation: VoiceConversationSession
 
     init() {
         let tutor = TutorEngine(
@@ -27,7 +33,7 @@ final class AppSession {
         )
         self.tutor = tutor
         let runningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-        self.conversation = ConversationSession(
+        self.conversation = VoiceConversationSession(
             tutor: tutor,
             speakGreetingOnStart: !runningTests,
             usesLiveAudio: !runningTests

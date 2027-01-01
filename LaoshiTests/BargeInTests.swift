@@ -102,7 +102,7 @@ struct BargeInTests {
         player.isSpeaking = true
         player.spokenText = "你好！我是你的中文老师。"
 
-        let session = ConversationSession(
+        let session = VoiceConversationSession(
             tutor: tutor,
             player: player,
             speakGreetingOnStart: false,

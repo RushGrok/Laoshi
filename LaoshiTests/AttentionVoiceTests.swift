@@ -55,7 +55,7 @@ struct AttentionVoiceTests {
             restorePersistedLevel: false
         )
         let player = MockSpeechPlayer()
-        let session = ConversationSession(
+        let session = VoiceConversationSession(
             tutor: tutor,
             player: player,
             speakGreetingOnStart: false,
@@ -80,7 +80,7 @@ struct AttentionVoiceTests {
             restorePersistedLevel: false
         )
         let player = MockSpeechPlayer()
-        let session = ConversationSession(
+        let session = VoiceConversationSession(
             tutor: tutor,
             player: player,
             speakGreetingOnStart: false,
@@ -103,7 +103,7 @@ struct AttentionVoiceTests {
             restorePersistedLevel: false
         )
         let player = MockSpeechPlayer()
-        let session = ConversationSession(
+        let session = VoiceConversationSession(
             tutor: tutor,
             player: player,
             speakGreetingOnStart: false,

@@ -3,10 +3,10 @@ import Foundation
 /// Live `SpeechService` backed by the shared conversation session.
 /// The original protocol stays in place so `MockSpeechService` still works.
 final class DeviceSpeechService: SpeechService, @unchecked Sendable {
-    private let session: ConversationSession
+    private let session: VoiceConversationSession
 
     @MainActor
-    init(session: ConversationSession) {
+    init(session: VoiceConversationSession) {
         self.session = session
     }
 

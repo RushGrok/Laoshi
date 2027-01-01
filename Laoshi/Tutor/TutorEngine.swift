@@ -34,6 +34,8 @@ final class TutorEngine {
     private(set) var lastPrompt = ""
     /// Last completed or cancelled tutor turn, ready for speech or display.
     private(set) var lastTurnResult: TutorTurnResult?
+    /// Last spoken-review step. Voice speaks `spokenSegments` in array order.
+    private(set) var lastReviewUtterance: ReviewUtterance?
 
     private let llm: any LLMService
     private let attention: any AttentionService
@@ -41,6 +43,8 @@ final class TutorEngine {
     private let levelAdjuster: LevelAdjuster
     private let defaults: UserDefaults
     private var modelContext: ModelContext?
+    /// Memory API for SRS, teaching plans, spoken review, and history.
+    private var memory: MemoryStore?
     private var generationTask: Task<Void, Never>?
     private var flushTask: Task<Void, Never>?
     private var batcher = TokenBatcher()
@@ -77,6 +81,9 @@ final class TutorEngine {
         self.model = model
         self.script = script
         self.modelContext = modelContext
+        if let modelContext {
+            self.memory = MemoryStore(context: modelContext)
+        }
         self.levelAdjuster = levelAdjuster
         self.defaults = defaults
         if restorePersistedLevel, let stored = defaults.string(forKey: Self.levelDefaultsKey),
@@ -91,6 +98,13 @@ final class TutorEngine {
 
     func attach(modelContext: ModelContext) {
         self.modelContext = modelContext
+        self.memory = MemoryStore(context: modelContext)
+    }
+
+    /// Storage attaches here so conversation turns and spoken review can persist.
+    func attach(memory: MemoryStore) {
+        self.memory = memory
+        self.modelContext = memory.context
     }
 
     func greet() {
@@ -118,7 +132,9 @@ final class TutorEngine {
     func handleLearnerUtterance(_ text: String) async -> LearnerTurnOutcome {
         guard AttentionGate.shouldRespond(utterance: text, using: attention) else { return .ignored }
         guard beginTurn(text) else { return .skipped }
-        await generationTask?.value
+        if isGenerating {
+            await generationTask?.value
+        }
         if let lastTurnResult {
             return lastTurnResult.cancelled ? .cancelled(lastTurnResult) : .completed(lastTurnResult)
         }
@@ -173,9 +189,17 @@ final class TutorEngine {
 
         messages.append(ChatMessage(speaker: .learner, hanzi: trimmed))
         pendingLearnerText = trimmed
+        lastTurnResult = nil
+        lastReviewUtterance = nil
+
+        if handleReviewIfNeeded(trimmed) {
+            pendingLearnerText = ""
+            return true
+        }
+
+        try? memory?.appendTurn(speaker: .learner, hanzi: trimmed, learnerText: trimmed)
         startGeneration(prompt: buildPrompt(for: trimmed))
         emittedChunkCount = 0
-        lastTurnResult = nil
         return true
     }
 
@@ -188,14 +212,16 @@ final class TutorEngine {
                 english: message.english
             )
         }
+        let plan = (try? memory?.teachingPlan(model: model)) ?? .empty
         let built = PromptBuilder.build(
             PromptContext(
                 level: level,
                 model: model,
-                knownWords: loadKnownWords(),
-                mistakes: loadMistakes(),
+                knownWords: plan.promptKnownWords.isEmpty ? loadKnownWords() : plan.promptKnownWords,
+                mistakes: plan.promptMistakes.isEmpty ? loadMistakes() : plan.promptMistakes,
                 history: Array(history),
-                learnerUtterance: utterance
+                learnerUtterance: utterance,
+                practiceHint: plan.practiceHint
             )
         )
         lastPrompt = built.rendered
@@ -295,6 +321,7 @@ final class TutorEngine {
             hanzi = reply.hanzi
             pinyin = reply.pinyin
             english = reply.english
+            persistLaoshiTurn(reply)
 
             if !cancelled {
                 scoreCompletedTurn(reply: finished)
@@ -316,6 +343,8 @@ final class TutorEngine {
             )
         }
 
+        pendingLearnerText = ""
+
         metrics = GenerationMetricsSnapshot(meter: meter)
         pendingLearnerText = ""
         clearLiveTurn()
@@ -331,16 +360,26 @@ final class TutorEngine {
 
         let words = Self.wordAttempts(from: learnerText, reply: reply)
         let score = CorrectionLogger.score(learnerText: learnerText, reply: reply, words: words)
-        if let modelContext {
+        if let memory {
+            do {
+                try memory.recordTurn(score)
+            } catch {
+                if let modelContext {
+                    try? CorrectionLogger.record(score, in: modelContext)
+                }
+            }
+        } else if let modelContext {
             try? CorrectionLogger.record(score, in: modelContext)
         }
 
         recentAccuracy.append(score.wasCorrect)
         turnsSinceLevelChange += 1
+        let progress = try? memory?.progress()
         let next = levelAdjuster.adjustedLevel(
             current: level,
             recent: recentAccuracy,
-            turnsSinceChange: turnsSinceLevelChange
+            turnsSinceChange: turnsSinceLevelChange,
+            progress: progress
         )
         if next != level {
             level = next
@@ -351,9 +390,10 @@ final class TutorEngine {
 
     private func loadKnownWords() -> [PromptKnownWord] {
         guard let modelContext else { return [] }
-        let descriptor = FetchDescriptor<KnownWord>(
-            sortBy: [SortDescriptor(\.lastSeen)]
+        var descriptor = FetchDescriptor<KnownWord>(
+            sortBy: [SortDescriptor(\.lastSeen, order: .reverse)]
         )
+        descriptor.fetchLimit = 8
         let rows = (try? modelContext.fetch(descriptor)) ?? []
         return rows.map {
             PromptKnownWord(hanzi: $0.hanzi, pinyin: $0.pinyin, english: $0.english)
@@ -362,9 +402,11 @@ final class TutorEngine {
 
     private func loadMistakes() -> [PromptMistake] {
         guard let modelContext else { return [] }
-        let descriptor = FetchDescriptor<Mistake>(
-            sortBy: [SortDescriptor(\.date)]
+        var descriptor = FetchDescriptor<Mistake>(
+            predicate: #Predicate { $0.resolved == false },
+            sortBy: [SortDescriptor(\.date, order: .reverse)]
         )
+        descriptor.fetchLimit = 3
         let rows = (try? modelContext.fetch(descriptor)) ?? []
         return rows.map { PromptMistake(text: $0.text, correction: $0.correction) }
     }
@@ -482,6 +524,66 @@ final class TutorEngine {
         guard let range = raw.range(of: marker, options: [.caseInsensitive]) else { return false }
         let after = raw[range.upperBound...]
         return after.contains("\n")
+    }
+
+    /// Spoken review stays off the LLM path. Voice can call `MemoryStore` directly.
+    private func handleReviewIfNeeded(_ utterance: String) -> Bool {
+        guard let memory else { return false }
+        do {
+            if memory.isReviewActive {
+                try memory.appendTurn(speaker: .learner, hanzi: utterance, learnerText: utterance)
+                if memory.isReviewStop(utterance) {
+                    showReview(try memory.stopReview())
+                } else {
+                    showReview(try memory.submitReviewAnswer(utterance))
+                }
+                return true
+            }
+            if memory.isReviewRequest(utterance) {
+                try memory.appendTurn(speaker: .learner, hanzi: utterance, learnerText: utterance)
+                showReview(try memory.startReview())
+                return true
+            }
+        } catch {
+            return false
+        }
+        return false
+    }
+
+    private func showReview(_ step: ReviewUtterance) {
+        lastReviewUtterance = step
+        let reply = ChatMessage(
+            speaker: .laoshi,
+            hanzi: step.hanzi,
+            pinyin: step.pinyin,
+            english: step.english
+        )
+        messages.append(reply)
+        hanzi = reply.hanzi
+        pinyin = reply.pinyin
+        english = reply.english
+        publishTurnResult(
+            TutorTurnResult(
+                learnerText: pendingLearnerText,
+                spokenHanzi: reply.hanzi,
+                spokenEnglish: reply.english,
+                pinyin: reply.pinyin,
+                fix: "",
+                note: "",
+                cancelled: false,
+                message: reply
+            )
+        )
+        bumpScroll()
+    }
+
+    private func persistLaoshiTurn(_ reply: ChatMessage) {
+        try? memory?.appendTurn(
+            speaker: .laoshi,
+            hanzi: reply.hanzi,
+            pinyin: reply.pinyin,
+            english: reply.english
+        )
     }
 
     private func bumpScroll() {

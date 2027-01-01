@@ -60,6 +60,8 @@ struct PromptContext: Sendable, Equatable {
     /// Oldest first. Does not include the current learner utterance.
     var history: [PromptTurn]
     var learnerUtterance: String
+    /// Compact teaching-plan line from `TeachingPlan.practiceHint`. Empty skips it.
+    var practiceHint: String
 
     init(
         level: LearnerLevel = .default,
@@ -67,7 +69,8 @@ struct PromptContext: Sendable, Equatable {
         knownWords: [PromptKnownWord] = [],
         mistakes: [PromptMistake] = [],
         history: [PromptTurn] = [],
-        learnerUtterance: String
+        learnerUtterance: String,
+        practiceHint: String = ""
     ) {
         self.level = level
         self.model = model
@@ -75,6 +78,7 @@ struct PromptContext: Sendable, Equatable {
         self.mistakes = mistakes
         self.history = history
         self.learnerUtterance = learnerUtterance
+        self.practiceHint = practiceHint
     }
 }
 
@@ -219,7 +223,8 @@ enum PromptBuilder {
         let system = systemPrompt(
             level: context.level,
             words: words,
-            mistakes: mistakes
+            mistakes: mistakes,
+            practiceHint: context.practiceHint
         )
         let user = userPrompt(utterance: context.learnerUtterance, level: context.level)
         let fewShot = usesFewShot(context.level) ? CorrectionFewShot.chosen(avoiding: mistakes) : nil
@@ -262,7 +267,8 @@ enum PromptBuilder {
     static func systemPrompt(
         level: LearnerLevel,
         words: [PromptKnownWord],
-        mistakes: [PromptMistake]
+        mistakes: [PromptMistake],
+        practiceHint: String = ""
     ) -> String {
         var lines: [String] = [
             "You are Laoshi, a kind Mandarin tutor.",
@@ -279,6 +285,10 @@ enum PromptBuilder {
         if !mistakes.isEmpty {
             let listed = mistakes.map { "\($0.text) -> \($0.correction)" }.joined(separator: "; ")
             lines.append("Recent mistakes: \(listed)")
+        }
+        let hint = practiceHint.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !hint.isEmpty {
+            lines.append(hint)
         }
         return lines.joined(separator: "\n")
     }

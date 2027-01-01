@@ -3,7 +3,7 @@ import SwiftUI
 
 struct ContentView: View {
     @Bindable var tutor: TutorEngine
-    var conversation: ConversationSession
+    var conversation: VoiceConversationSession
     @Environment(\.modelContext) private var modelContext
 
     var body: some View {
@@ -21,10 +21,11 @@ struct ContentView: View {
     let tutor = TutorEngine(llm: MockLLMService())
     ContentView(
         tutor: tutor,
-        conversation: ConversationSession(
+        conversation: VoiceConversationSession(
             tutor: tutor,
             speakGreetingOnStart: false,
             usesLiveAudio: false
         )
     )
+    .modelContainer(for: LaoshiSchemaV2.models, inMemory: true)
 }

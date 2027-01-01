@@ -5,7 +5,7 @@ import Observation
 /// Hands-free spoken conversation. Voice is primary; the transcript stays secondary.
 @MainActor
 @Observable
-final class ConversationSession {
+final class VoiceConversationSession {
     private(set) var phase: ConversationPhase = .idle
     private(set) var lastHeard = ""
     private(set) var permissionMessage: String?
@@ -179,7 +179,11 @@ final class ConversationSession {
         case .cancelled:
             phase = paused ? .paused : .listening
         case .completed(let result):
-            await speakMissingTail(from: result)
+            if let review = tutor.lastReviewUtterance, !review.spokenSegments.isEmpty {
+                await speakOrderedSegments(review.spokenSegments)
+            } else {
+                await speakMissingTail(from: result)
+            }
             phase = paused ? .paused : .listening
         }
     }
@@ -275,7 +279,7 @@ final class ConversationSession {
     }
 
     /// Speak ordered review or tutor segments with the matching voice.
-    /// Sprint 9 review quizzes use this path: zh prefix, en-US gloss, then zh ask.
+    /// Review quizzes use this path: zh prefix, en-US gloss, then zh ask.
     func speakOrderedSegments(_ segments: [SpokenSegment]) async {
         let usable = segments.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         guard !usable.isEmpty else { return }
