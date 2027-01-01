@@ -19,7 +19,7 @@ struct TutorBrainStubTests {
         #expect(tracker.recentErrors().isEmpty)
     }
 
-    @Test func mockGenerateStillStreamsTheOriginalCannedChinese() async throws {
+    @Test func mockGenerateStreamsTheStructuredTutorReply() async throws {
         let llm = MockLLMService()
         try await llm.load(model: .default)
 
@@ -29,6 +29,7 @@ struct TutorBrainStubTests {
         }
 
         #expect(tokens.joined().contains("你好"))
-        #expect(!tokens.joined().contains("HANZI:"))
+        #expect(tokens.joined().contains("HANZI:"))
+        #expect(tokens.joined().contains("ENGLISH:"))
     }
 }

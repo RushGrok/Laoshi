@@ -5,7 +5,8 @@ import SwiftUI
 struct LaoshiApp: App {
     @State private var tutor = TutorEngine(
         llm: MockLLMService(),
-        attention: MockAttentionService()
+        attention: MockAttentionService(),
+        restorePersistedLevel: true
     )
 
     var body: some Scene {

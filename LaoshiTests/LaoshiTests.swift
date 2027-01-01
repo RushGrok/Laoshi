@@ -47,7 +47,7 @@ struct LaoshiTests {
     }
 
     @Test @MainActor func greetSetsCaption() {
-        let tutor = TutorEngine(llm: MockLLMService())
+        let tutor = TutorEngine(llm: MockLLMService(), restorePersistedLevel: false)
         tutor.hanzi = ""
         tutor.pinyin = ""
         tutor.english = ""
@@ -66,7 +66,11 @@ struct LaoshiTests {
 
     @Test @MainActor func ignoresSpeechDuringSideConversation() {
         let attention = MockAttentionService(state: .sideConversation)
-        let tutor = TutorEngine(llm: MockLLMService(), attention: attention)
+        let tutor = TutorEngine(
+            llm: MockLLMService(),
+            attention: attention,
+            restorePersistedLevel: false
+        )
         let greeting = tutor.hanzi
         let count = tutor.messages.count
 

@@ -31,7 +31,7 @@ struct StreamingTests {
 
         let partial = await collector.tokens
         #expect(!partial.isEmpty)
-        #expect(partial.joined().count < MockLLMService.cannedReply(for: "你好").count)
+        #expect(partial.joined().count < MockLLMService.structuredReply(for: "你好").count)
 
         try await Task.sleep(for: .milliseconds(200))
         let after = await collector.tokens
@@ -46,7 +46,8 @@ struct StreamingTests {
         try await llm.load(model: .default)
         let tutor = TutorEngine(
             llm: llm,
-            uiFlushInterval: .milliseconds(10)
+            uiFlushInterval: .milliseconds(10),
+            restorePersistedLevel: false
         )
 
         tutor.send("你好")
@@ -82,7 +83,8 @@ struct StreamingTests {
         try await llm.load(model: .default)
         let tutor = TutorEngine(
             llm: llm,
-            uiFlushInterval: .milliseconds(10)
+            uiFlushInterval: .milliseconds(10),
+            restorePersistedLevel: false
         )
 
         tutor.send("你好")
@@ -101,7 +103,8 @@ struct StreamingTests {
         let reply = try #require(tutor.messages.last)
         #expect(reply.speaker == .laoshi)
         #expect(reply.hanzi.hasPrefix(String(partial.prefix(2))))
-        #expect(reply.hanzi.count < MockLLMService.cannedReply(for: "你好").count)
+        #expect(!reply.hanzi.contains("HANZI:"))
+        #expect(reply.hanzi.count < MockLLMService.structuredTutorReply(for: "你好").hanzi.count)
         #expect(reply.hanzi == tutor.hanzi)
 
         let frozen = reply.hanzi
@@ -118,7 +121,8 @@ struct StreamingTests {
         try await llm.load(model: .default)
         let tutor = TutorEngine(
             llm: llm,
-            uiFlushInterval: .milliseconds(10)
+            uiFlushInterval: .milliseconds(10),
+            restorePersistedLevel: false
         )
 
         tutor.send("你好")

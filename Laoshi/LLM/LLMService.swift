@@ -69,7 +69,7 @@ final class MockLLMService: LLMService, Sendable {
             state.withLock { state in
                 state.isCancelled = false
             }
-            let reply = Self.tokenize(Self.cannedReply(for: prompt))
+            let reply = Self.tokenize(Self.structuredReply(for: prompt, level: Self.level(in: prompt)))
             let firstDelay = firstTokenDelay
             let delay = tokenDelay
             let task = Task {

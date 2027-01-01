@@ -39,6 +39,18 @@ struct ChatBubbleView: View, Equatable {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                if !message.correction.isEmpty {
+                    Text("Try: \(message.correction)")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color(red: 0.28, green: 0.40, blue: 0.56))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if !message.note.isEmpty {
+                    Text(message.note)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
         .padding(.horizontal, 16)
@@ -69,6 +81,8 @@ struct LiveLaoshiBubbleView: View {
     let hanzi: String
     let pinyin: String
     let english: String
+    var correction: String = ""
+    var note: String = ""
 
     var body: some View {
         ChatBubbleView(
@@ -76,7 +90,9 @@ struct LiveLaoshiBubbleView: View {
                 speaker: .laoshi,
                 hanzi: hanzi.isEmpty ? "…" : hanzi,
                 pinyin: pinyin,
-                english: english
+                english: english,
+                correction: correction,
+                note: note
             )
         )
     }

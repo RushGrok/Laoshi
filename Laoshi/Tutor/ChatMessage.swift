@@ -13,19 +13,27 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
     var hanzi: String
     var pinyin: String
     var english: String
+    /// Modeled correct form when the learner erred. Empty on ordinary turns.
+    var correction: String
+    /// One-line explanation of the correction.
+    var note: String
 
     init(
         id: UUID = UUID(),
         speaker: ChatSpeaker,
         hanzi: String,
         pinyin: String = "",
-        english: String = ""
+        english: String = "",
+        correction: String = "",
+        note: String = ""
     ) {
         self.id = id
         self.speaker = speaker
         self.hanzi = hanzi
         self.pinyin = pinyin
         self.english = english
+        self.correction = correction
+        self.note = note
     }
 }
 

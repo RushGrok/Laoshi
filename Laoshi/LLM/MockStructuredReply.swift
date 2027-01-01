@@ -1,11 +1,16 @@
 import Foundation
 
 extension MockLLMService {
-    /// Structured canned reply for tutor-brain tests and later engine wiring.
+    /// Structured canned reply for tutor-brain tests and the simulator UI.
     /// The mock emits HANZI / ENGLISH / FIX, matching the prompt format.
     /// Pinyin is generated later by `TutorReplyPostProcessor`.
-    /// `generate(prompt:)` still streams the original Chinese-only canned text
-    /// so existing mock streaming stays unchanged.
+    /// `generate(prompt:)` streams this structured text.
+
+    static func level(in prompt: String) -> LearnerLevel {
+        if prompt.contains("Level: intermediate") { return .intermediate }
+        if prompt.contains("Level: advanced") { return .advanced }
+        return .beginner
+    }
     static func structuredReply(
         for prompt: String,
         level: LearnerLevel = .beginner
