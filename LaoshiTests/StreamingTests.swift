@@ -185,7 +185,7 @@ struct StreamingTests {
         #expect(abs(meter.tokensPerSecond - 20) < 0.001)
     }
 
-    @Test func taggedReplyMapsOntoBubbleFields() {
+    @Test @MainActor func taggedReplyMapsOntoBubbleFields() {
         let raw = """
         HANZI: 你好！我是你的中文老师。
         ENGLISH: Hi! I'm your Chinese teacher.
