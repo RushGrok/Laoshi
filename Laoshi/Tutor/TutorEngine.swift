@@ -43,6 +43,8 @@ final class TutorEngine {
     var ensureModelLoaded: (@MainActor () async -> Void)?
     /// Restarts the runtime idle timer when a turn starts or finishes.
     var onRuntimeActivity: (@MainActor () -> Void)?
+    /// Thermal or Low Power Mode asks the prompt for a shorter finished reply.
+    var prefersShortReplies: (@MainActor () -> Bool)?
     private let attention: any AttentionService
     private let uiFlushInterval: Duration
     private let levelAdjuster: LevelAdjuster
@@ -227,7 +229,8 @@ final class TutorEngine {
                 mistakes: plan.promptMistakes.isEmpty ? loadMistakes() : plan.promptMistakes,
                 history: Array(history),
                 learnerUtterance: utterance,
-                practiceHint: plan.practiceHint
+                practiceHint: plan.practiceHint,
+                shortReply: prefersShortReplies?() ?? false
             )
         )
         lastPrompt = built.rendered
@@ -532,7 +535,9 @@ final class TutorEngine {
             }
         }
 
-        let chunks = SpeakableChunker.chunks(hanzi: hanziText, english: englishText)
+        let spokenHanzi = TruncatedReply.spoken(hanziText, truncated: force && TruncatedReply.looksTruncated(liveRaw))
+        let spokenEnglish = TruncatedReply.spoken(englishText, truncated: force && TruncatedReply.looksTruncated(liveRaw))
+        let chunks = SpeakableChunker.chunks(hanzi: spokenHanzi, english: spokenEnglish)
         guard emittedChunkCount < chunks.count else { return }
         for chunk in chunks[emittedChunkCount...] {
             for continuation in chunkContinuations.values {

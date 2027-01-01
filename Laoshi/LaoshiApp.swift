@@ -77,6 +77,9 @@ final class AppSession {
         tutor.onRuntimeActivity = { [weak runtime] in
             runtime?.noteActivity()
         }
+        tutor.prefersShortReplies = { [weak runtime] in
+            runtime?.lastDecision.shortenedReplies ?? false
+        }
         let runningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         let conversation = VoiceConversationSession(
             tutor: tutor,

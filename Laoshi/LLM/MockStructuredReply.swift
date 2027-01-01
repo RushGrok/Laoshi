@@ -47,7 +47,7 @@ extension MockLLMService {
     }
 
     private static func learnerUtterance(in prompt: String) -> String {
-        if let range = prompt.range(of: "Learner:") {
+        if let range = prompt.range(of: "Learner:", options: .backwards) {
             let after = prompt[range.upperBound...]
             let line = after.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).first
             return String(line ?? "").trimmingCharacters(in: .whitespacesAndNewlines)

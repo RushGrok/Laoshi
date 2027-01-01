@@ -375,15 +375,17 @@ final class MLXLLMService: LLMService, Sendable {
             }
             generatedTokens.append(token)
             detokenizer.append(token: token)
+            let reachedCap = generatedTokens.count >= maxTokens
             if let chunk = detokenizer.next() {
                 let cleaned = StopTokenHandling.strippingStopTokens(from: chunk)
-                if cleaned.isEmpty { continue }
-                if firstTokenAt == nil {
-                    firstTokenAt = .now
+                if !cleaned.isEmpty {
+                    if firstTokenAt == nil {
+                        firstTokenAt = .now
+                    }
+                    continuation.yield(cleaned)
                 }
-                continuation.yield(cleaned)
             }
-            if generatedTokens.count >= maxTokens {
+            if reachedCap {
                 break
             }
         }

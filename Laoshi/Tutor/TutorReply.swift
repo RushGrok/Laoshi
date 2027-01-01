@@ -73,17 +73,18 @@ enum TutorReplyParser {
         guard !text.isEmpty else {
             return TutorReply(hanzi: "", usedFallback: true)
         }
+        let cleaned = TruncatedReply.droppingIncompleteTagTail(text)
 
-        if let tagged = parseTagged(text) {
-            return tagged
+        if let tagged = parseTagged(cleaned) {
+            return TruncatedReply.completing(tagged, raw: cleaned)
         }
-        if let json = parseJSON(text) {
+        if let json = parseJSON(cleaned) {
             return json
         }
-        if let xml = parseXML(text) {
+        if let xml = parseXML(cleaned) {
             return xml
         }
-        return fallback(from: text)
+        return fallback(from: cleaned)
     }
 
     private static func parseTagged(_ text: String) -> TutorReply? {
@@ -103,6 +104,8 @@ enum TutorReplyParser {
                 sawTag = true
                 current = field
                 assign(field, value: value, hanzi: &hanzi, pinyin: &pinyin, english: &english, correction: &correction, note: &note)
+            } else if TruncatedReply.isIncompleteTag(line) {
+                continue
             } else if let current {
                 append(line, to: current, hanzi: &hanzi, pinyin: &pinyin, english: &english, correction: &correction, note: &note)
             }
@@ -196,6 +199,10 @@ enum TutorReplyParser {
 
     private enum Field {
         case hanzi, pinyin, english, correction, note
+    }
+
+    static func taggedFieldForTruncation(_ line: String) -> Bool {
+        taggedField(in: line) != nil
     }
 
     private static func taggedField(in line: String) -> (Field, String)? {
@@ -315,5 +322,107 @@ enum TutorReplyParser {
             token.last?.isNumber == true && token.dropLast().allSatisfy(\.isLetter)
         }
         return numbered.count * 2 >= tokens.count
+    }
+}
+
+/// Makes a max-token cutoff safe to parse and speak.
+enum TruncatedReply {
+    private static let tagNames = [
+        "HANZI:", "ENGLISH:", "FIX:", "NOTE:", "PINYIN:",
+        "汉字:", "漢字:", "拼音:", "英文:", "英语:", "英語:"
+    ]
+
+    static func droppingIncompleteTagTail(_ text: String) -> String {
+        var lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        while let last = lines.last {
+            let trimmed = last.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty {
+                lines.removeLast()
+                continue
+            }
+            if isIncompleteTag(trimmed) {
+                lines.removeLast()
+                continue
+            }
+            break
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    static func isIncompleteTag(_ line: String) -> Bool {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, !trimmed.contains(":"), !trimmed.contains("：") else { return false }
+        let upper = trimmed.uppercased()
+        return tagNames.contains { tag in
+            let name = tag.dropLast().uppercased()
+            return name.hasPrefix(upper) || upper.hasPrefix(name)
+        }
+    }
+
+    static func looksTruncated(_ raw: String) -> Bool {
+        let lines = raw
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        guard let last = lines.last else { return false }
+        if isIncompleteTag(last) { return true }
+        if !TutorReplyParser.taggedFieldForTruncation(last) {
+            return !endsWithTerminator(last)
+        }
+        let value = taggedValue(last)
+        if value.isEmpty { return true }
+        // A finished short line such as "Hi" is not truncated. A cut reply
+        // usually finishes one sentence and then stops mid-way through the next.
+        return !endsWithTerminator(value) && containsTerminator(value)
+    }
+
+    static func completing(_ reply: TutorReply, raw: String) -> TutorReply {
+        let truncated = looksTruncated(raw)
+        var next = reply
+        next.hanzi = spoken(reply.hanzi, truncated: truncated)
+        next.english = spoken(reply.english, truncated: truncated)
+        next.correction = spoken(reply.correction, truncated: truncated)
+        next.note = spoken(reply.note, truncated: truncated)
+        if next.hanzi.isEmpty {
+            next.hanzi = reply.hanzi
+        }
+        return next
+    }
+
+    /// Keep complete sentences. A truncated tail is dropped when a full sentence exists.
+    static func spoken(_ text: String, truncated: Bool) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        let parts = SpeechSentenceChunker.split(trimmed)
+        if truncated, !parts.complete.isEmpty {
+            return parts.complete.joined()
+        }
+        if truncated, looksLikeCutWord(parts.remainder) {
+            return parts.complete.joined()
+        }
+        return trimmed
+    }
+
+    private static func taggedValue(_ line: String) -> String {
+        if let index = line.firstIndex(of: ":") ?? line.firstIndex(of: "：") {
+            return String(line[line.index(after: index)...]).trimmingCharacters(in: .whitespaces)
+        }
+        return line
+    }
+
+    private static func endsWithTerminator(_ text: String) -> Bool {
+        guard let last = text.trimmingCharacters(in: .whitespacesAndNewlines).last else { return false }
+        return "。！？!?.".contains(last)
+    }
+
+    private static func containsTerminator(_ text: String) -> Bool {
+        text.contains { "。！？!?.".contains($0) }
+    }
+
+    private static func looksLikeCutWord(_ text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let last = trimmed.last else { return false }
+        if isIncompleteTag(trimmed) { return true }
+        return last.isLetter && last.isASCII && !endsWithTerminator(trimmed)
     }
 }
