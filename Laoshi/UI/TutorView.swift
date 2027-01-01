@@ -4,6 +4,7 @@ struct TutorView: View {
     @Bindable var tutor: TutorEngine
     var conversation: VoiceConversationSession
     @Bindable var downloads: ModelDownloadController
+    var runtime: LLMRuntimeController
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(TutorSettings.showGenerationMetricsKey) private var showGenerationMetrics = false
@@ -62,6 +63,7 @@ struct TutorView: View {
             Task {
                 await downloads.prepareChosenModel()
                 if downloads.isReadyForConversation {
+                    await runtime.loadIfNeeded(requested: downloads.activeModel ?? downloads.chosenModel)
                     await conversation.start()
                 }
             }
@@ -70,23 +72,27 @@ struct TutorView: View {
             switch phase {
             case .active:
                 Task {
-                    if downloads.isReadyForConversation {
-                        await conversation.start()
-                    } else {
+                    if !downloads.isReadyForConversation {
                         await downloads.prepareChosenModel()
-                        if downloads.isReadyForConversation {
-                            await conversation.start()
-                        }
+                    }
+                    if downloads.isReadyForConversation {
+                        await runtime.loadIfNeeded(requested: downloads.activeModel ?? downloads.chosenModel)
+                        await conversation.start()
                     }
                 }
             case .background:
                 conversation.pause()
+                runtime.handleScenePhase(.background)
             default:
-                break
+                runtime.handleScenePhase(.inactive)
             }
         }
         .onChange(of: chineseVoiceRaw) { _, raw in
             conversation.chineseVoice = ChineseVoice(rawValue: raw) ?? .mainland
+        }
+        .onChange(of: downloads.activeModel) { _, model in
+            guard let model else { return }
+            Task { await runtime.loadIfNeeded(requested: model) }
         }
         .onDisappear {
             conversation.pause()
@@ -329,6 +335,7 @@ private enum TutorSheet: String, Identifiable {
             speakGreetingOnStart: false,
             usesLiveAudio: false
         ),
-        downloads: PreviewModelDownload.controller
+        downloads: PreviewModelDownload.controller,
+        runtime: LLMRuntimeController(llm: MockLLMService())
     )
 }

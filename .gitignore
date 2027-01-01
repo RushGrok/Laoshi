@@ -31,6 +31,9 @@ playground.xcworkspace
 .swiftpm/
 Packages/
 
+# Local signing override. Do not commit team IDs or a personal bundle ID.
+Config/Local.xcconfig
+
 # Downloaded model weights — never commit these
 *.safetensors
 *.gguf

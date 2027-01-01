@@ -74,23 +74,32 @@ struct GenerationMetricsSnapshot: Equatable, Sendable {
     var timeToFirstToken: Duration?
     var tokensPerSecond: Double
     var tokenCount: Int
+    var peakMemoryBytes: UInt64?
 
     static let empty = GenerationMetricsSnapshot(
         timeToFirstToken: nil,
         tokensPerSecond: 0,
-        tokenCount: 0
+        tokenCount: 0,
+        peakMemoryBytes: nil
     )
 
-    init(timeToFirstToken: Duration?, tokensPerSecond: Double, tokenCount: Int) {
+    init(
+        timeToFirstToken: Duration?,
+        tokensPerSecond: Double,
+        tokenCount: Int,
+        peakMemoryBytes: UInt64? = nil
+    ) {
         self.timeToFirstToken = timeToFirstToken
         self.tokensPerSecond = tokensPerSecond
         self.tokenCount = tokenCount
+        self.peakMemoryBytes = peakMemoryBytes
     }
 
-    init(meter: GenerationMeter) {
+    init(meter: GenerationMeter, peakMemoryBytes: UInt64? = nil) {
         self.timeToFirstToken = meter.timeToFirstToken
         self.tokensPerSecond = meter.tokensPerSecond
         self.tokenCount = meter.tokenCount
+        self.peakMemoryBytes = peakMemoryBytes
     }
 }
 

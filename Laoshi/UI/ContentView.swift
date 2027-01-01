@@ -5,12 +5,18 @@ struct ContentView: View {
     @Bindable var tutor: TutorEngine
     var conversation: VoiceConversationSession
     @Bindable var downloads: ModelDownloadController
+    var runtime: LLMRuntimeController
     @Environment(\.modelContext) private var modelContext
 
     var body: some View {
         NavigationStack {
-            TutorView(tutor: tutor, conversation: conversation, downloads: downloads)
-                .toolbar(.hidden, for: .navigationBar)
+            TutorView(
+                tutor: tutor,
+                conversation: conversation,
+                downloads: downloads,
+                runtime: runtime
+            )
+            .toolbar(.hidden, for: .navigationBar)
         }
         .onAppear {
             tutor.attach(modelContext: modelContext)
@@ -27,7 +33,8 @@ struct ContentView: View {
             speakGreetingOnStart: false,
             usesLiveAudio: false
         ),
-        downloads: PreviewModelDownload.controller
+        downloads: PreviewModelDownload.controller,
+        runtime: LLMRuntimeController(llm: MockLLMService())
     )
     .modelContainer(for: LaoshiSchemaV2.models, inMemory: true)
 }

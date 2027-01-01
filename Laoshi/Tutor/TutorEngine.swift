@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 import SwiftData
 
 enum LearnerLevel: String, CaseIterable, Sendable {
@@ -50,6 +51,7 @@ final class TutorEngine {
     private var batcher = TokenBatcher()
     private var meter = GenerationMeter()
     private var generationStartedAt: ContinuousClock.Instant?
+    private let logger = Logger(subsystem: "com.example.laoshi", category: "llm")
     /// Raw streamed model text, which may be tagged HANZI / ENGLISH lines.
     private var liveRaw = ""
     private var pendingLearnerText = ""
@@ -345,7 +347,8 @@ final class TutorEngine {
 
         pendingLearnerText = ""
 
-        metrics = GenerationMetricsSnapshot(meter: meter)
+        metrics = GenerationMetricsSnapshot(meter: meter, peakMemoryBytes: currentPeakMemoryBytes())
+        logGenerationMetrics()
         pendingLearnerText = ""
         clearLiveTurn()
         isGenerating = false
@@ -593,6 +596,20 @@ final class TutorEngine {
     private func elapsedSinceStart() -> Duration {
         guard let generationStartedAt else { return .zero }
         return generationStartedAt.duration(to: ContinuousClock.now)
+    }
+
+    private func currentPeakMemoryBytes() -> UInt64 {
+        if let mlx = llm as? MLXLLMService {
+            return max(mlx.peakMemoryBytes, ProcessMemory.footprintBytes())
+        }
+        return ProcessMemory.footprintBytes()
+    }
+
+    private func logGenerationMetrics() {
+        let ttft = metrics.timeToFirstToken?.milliseconds ?? 0
+        logger.info(
+            "Tutor metrics ttftMs=\(ttft, privacy: .public) tokPerSec=\(self.metrics.tokensPerSecond, privacy: .public) tokens=\(self.metrics.tokenCount, privacy: .public) peakMemoryBytes=\(self.metrics.peakMemoryBytes ?? 0, privacy: .public)"
+        )
     }
 
     private static let levelDefaultsKey = "learnerLevel"

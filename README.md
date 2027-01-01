@@ -57,7 +57,7 @@ flowchart LR
 
 ## Status
 
-The model download manager is in the tree: first launch downloads Qwen2.5 0.5B or 1.5B once into Application Support/LaoshiModels, then later launches stay offline. Settings can switch or delete a model. The real MLX runtime still loads from the directory `DownloadedModelLocator` returns. The app is beginner-first, runs on iPhone and iPad, and is always listening while open. Only the Qwen2.5 0.5B and 1.5B models ship.
+The download manager and the on-device MLX runtime are both in the tree. First launch downloads Qwen2.5 0.5B or 1.5B once into Application Support/LaoshiModels, then later launches stay offline. On a real iPhone or iPad, `MLXLLMService` loads the verified directory from `DownloadedModelLocator` and Laoshi replies for real. The simulator and unit tests keep using the mock. The app is beginner-first, runs on iPhone and iPad, and is always listening while open. Only the Qwen2.5 0.5B and 1.5B models ship.
 
 ![Laoshi home screen with Teacher Colton](docs/screenshots/home.png)
 
@@ -65,19 +65,31 @@ The model download manager is in the tree: first launch downloads Qwen2.5 0.5B o
 
 - A Mac with Xcode that supports iOS 18+ (Apple Silicon recommended)
 - iPhone or iPad running iOS 18 / iPadOS 18 or later (test devices: iPhone 17 and 2021 iPad mini, 6th generation)
-- Later, the Qwen2.5 0.5B and 1.5B models run on both iPhone and iPad mini
+- The Qwen2.5 0.5B and 1.5B 4-bit models run on both iPhone and iPad mini. The simulator cannot run MLX.
 - A free Apple ID is enough to sign and run on your own device
 
 **Build and run**
 
 1. Clone this repo and open `Laoshi.xcodeproj` in Xcode.
-2. Sign in with a free Apple ID: Xcode → Settings → Accounts, add the Apple ID. Put that Personal Team ID in `Config/Laoshi.xcconfig` (`DEVELOPMENT_TEAM`), or pick **Personal Team** in Signing & Capabilities.
-3. If Xcode says the bundle ID is taken, change it in `Config/Laoshi.xcconfig` (`PRODUCT_BUNDLE_IDENTIFIER`, currently `com.example.laoshi`). That file is also where the display name, signing style, and iOS 18.0 deployment target live. Pick something unique such as `com.yourname.laoshi`, then clean and rebuild.
+2. Sign in with a free Apple ID: Xcode → Settings → Accounts, add the Apple ID.
+3. Set signing locally. Do not commit a team ID or a personal bundle ID. On this Mac, use Personal Team `RRFKNSF663` and bundle ID `com.coltonsullivan.laoshi`. Set those in the Laoshi target’s **Signing & Capabilities**, or write them into an untracked `Config/Local.xcconfig` (gitignored). `Config/Laoshi.xcconfig` optionally includes that file and otherwise keeps `DEVELOPMENT_TEAM` empty and `PRODUCT_BUNDLE_IDENTIFIER = com.example.laoshi`.
 4. Connect the iPhone or iPad and trust the computer if prompted.
 5. On the device, enable Developer Mode: Settings → Privacy & Security → Developer Mode, then restart when asked.
 6. Trust the developer certificate: Settings → General → VPN & Device Management.
-7. In Xcode, select the iPhone or iPad as the run destination and press Run.
+7. In Xcode, select the iPhone or iPad as the run destination and press Run. The simulator cannot run MLX.
 8. A free provisioning profile lasts **7 days**. When the app stops launching, open the project in Xcode and Run again to refresh it.
+
+**On-device MLX test (iPhone 17 and 2021 iPad mini)**
+
+1. Use the local signing setup above. Keep the device online for the first launch so the download manager can fetch the pinned model.
+2. Select the physical device and press Run. Wait for packages to resolve on first open.
+3. Stay on the download screen until the chosen model is ready. 1.5B is about 880 MB; 0.5B is about 290 MB. The 2021 iPad mini is steered toward 0.5B. Files land in `Application Support/LaoshiModels/<repo-name>/` only after verification.
+4. In Laoshi, open Settings. Leave **Use on-device MLX model** on, turn on **Show generation metrics**, then force-quit and reopen so the runtime switch takes effect.
+5. Type or say `你好`. Laoshi should stream a real tagged reply, not the mock canned line.
+6. The metrics overlay sits at the top left and shows TTFT, tok/s, token count, and peak memory. The same numbers are logged with `os.Logger` under subsystem `com.example.laoshi`, category `llm`.
+7. While a reply is streaming, tap **Stop** or speak over Laoshi. Generation should halt and the partial text should stay.
+8. Background the app, then reopen it. The model unloads in the background and reloads when the app is active again.
+9. To use mock replies on a device, turn **Use on-device MLX model** off in Settings and relaunch. The simulator always uses the mock.
 
 **Roadmap**
 
