@@ -150,7 +150,9 @@ struct TutorView: View {
                         LiveLaoshiBubbleView(
                             hanzi: tutor.liveHanzi,
                             pinyin: tutor.livePinyin,
-                            english: tutor.liveEnglish
+                            english: tutor.liveEnglish,
+                            correction: tutor.liveCorrection,
+                            note: tutor.liveNote
                         )
                     }
 
@@ -227,7 +229,7 @@ struct TutorView: View {
         let text = draft
         draft = ""
         inputFocused = false
-        tutor.send(text)
+        Task { await tutor.handleLearnerUtterance(text) }
     }
 }
 

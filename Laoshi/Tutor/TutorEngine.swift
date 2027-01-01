@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftData
 
 enum LearnerLevel: String, CaseIterable, Sendable {
     case beginner
@@ -23,14 +24,23 @@ final class TutorEngine {
     private(set) var liveHanzi = ""
     private(set) var livePinyin = ""
     private(set) var liveEnglish = ""
+    private(set) var liveCorrection = ""
+    private(set) var liveNote = ""
     private(set) var isGenerating = false
     private(set) var metrics = GenerationMetricsSnapshot.empty
     /// Bumps when the transcript should auto-scroll. Throttled with token flushes.
     private(set) var scrollTick = 0
+    /// Last prompt sent to `LLMService.generate`. Empty until the first turn.
+    private(set) var lastPrompt = ""
+    /// Last completed or cancelled tutor turn, ready for speech or display.
+    private(set) var lastTurnResult: TutorTurnResult?
 
     private let llm: any LLMService
     private let attention: any AttentionService
     private let uiFlushInterval: Duration
+    private let levelAdjuster: LevelAdjuster
+    private let defaults: UserDefaults
+    private var modelContext: ModelContext?
     private var generationTask: Task<Void, Never>?
     private var flushTask: Task<Void, Never>?
     private var batcher = TokenBatcher()
@@ -38,18 +48,49 @@ final class TutorEngine {
     private var generationStartedAt: ContinuousClock.Instant?
     /// Raw streamed model text, which may be tagged HANZI / ENGLISH lines.
     private var liveRaw = ""
+    private var pendingLearnerText = ""
+    private var recentAccuracy: [Bool] = []
+    private var turnsSinceLevelChange = 0
+    private var turnResultContinuations: [UUID: AsyncStream<TutorTurnResult>.Continuation] = [:]
+    private var chunkContinuations: [UUID: AsyncStream<SpeakableChunk>.Continuation] = [:]
+    private var emittedChunkCount = 0
+
+    /// Selected on-device model. PromptBuilder uses this for the token budget.
+    var model: ModelChoice
+    var script: ChineseScript
 
     init(
         llm: any LLMService,
         attention: any AttentionService = MockAttentionService(),
         level: LearnerLevel = .default,
-        uiFlushInterval: Duration = .milliseconds(50)
+        uiFlushInterval: Duration = .milliseconds(50),
+        model: ModelChoice = .default,
+        script: ChineseScript = .default,
+        modelContext: ModelContext? = nil,
+        levelAdjuster: LevelAdjuster = LevelAdjuster(),
+        defaults: UserDefaults = .standard,
+        restorePersistedLevel: Bool = true
     ) {
         self.llm = llm
         self.attention = attention
-        self.level = level
         self.uiFlushInterval = uiFlushInterval
+        self.model = model
+        self.script = script
+        self.modelContext = modelContext
+        self.levelAdjuster = levelAdjuster
+        self.defaults = defaults
+        if restorePersistedLevel, let stored = defaults.string(forKey: Self.levelDefaultsKey),
+           let restored = LearnerLevel(rawValue: stored)
+        {
+            self.level = restored
+        } else {
+            self.level = level
+        }
         greet()
+    }
+
+    func attach(modelContext: ModelContext) {
+        self.modelContext = modelContext
     }
 
     func greet() {
@@ -67,25 +108,98 @@ final class TutorEngine {
 
     /// Responds to recognized speech only when the learner is addressing the tutor.
     func handleSpeech(_ utterance: String) {
-        guard attention.isAddressingTutor else { return }
-        send(utterance)
+        Task { await handleLearnerUtterance(utterance) }
     }
 
-    /// Sends a typed or spoken learner turn and streams Laoshi's reply.
+    /// Shared entry point for the chat UI and the later speech path.
+    /// Runs attention gating, prompt building, generation, parse/post-process,
+    /// correction logging, and level adjustment.
+    @discardableResult
+    func handleLearnerUtterance(_ text: String) async -> LearnerTurnOutcome {
+        guard AttentionGate.shouldRespond(using: attention) else { return .ignored }
+        guard beginTurn(text) else { return .skipped }
+        await generationTask?.value
+        if let lastTurnResult {
+            return lastTurnResult.cancelled ? .cancelled(lastTurnResult) : .completed(lastTurnResult)
+        }
+        return .cancelled(nil)
+    }
+
+    /// Sends a typed learner turn and streams Laoshi's reply.
+    /// Kept for the sprint 4 chat UI and existing tests. Prefer `handleLearnerUtterance`.
     func send(_ utterance: String) {
+        _ = beginTurn(utterance)
+    }
+
+    /// Cancels the in-flight generation Task. Safe to call when idle or more than once.
+    /// Partial Laoshi text stays in the transcript. Sprint 7 barge-in can call this.
+    func stopGeneration() {
+        generationTask?.cancel()
+        flushTask?.cancel()
+        llm.cancel()
+    }
+
+    /// SpeechService can subscribe without parsing model tags.
+    func turnResults() -> AsyncStream<TutorTurnResult> {
+        AsyncStream { continuation in
+            let id = UUID()
+            turnResultContinuations[id] = continuation
+            continuation.onTermination = { [weak self] _ in
+                Task { @MainActor in
+                    self?.turnResultContinuations[id] = nil
+                }
+            }
+        }
+    }
+
+    /// Sentence-sized speakable chunks, emitted as tagged lines complete.
+    func speakableChunks() -> AsyncStream<SpeakableChunk> {
+        AsyncStream { continuation in
+            let id = UUID()
+            chunkContinuations[id] = continuation
+            continuation.onTermination = { [weak self] _ in
+                Task { @MainActor in
+                    self?.chunkContinuations[id] = nil
+                }
+            }
+        }
+    }
+
+    @discardableResult
+    private func beginTurn(_ utterance: String) -> Bool {
         let trimmed = utterance.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        guard !isGenerating else { return }
+        guard !trimmed.isEmpty else { return false }
+        guard !isGenerating else { return false }
 
         messages.append(ChatMessage(speaker: .learner, hanzi: trimmed))
-        startGeneration(prompt: trimmed)
+        pendingLearnerText = trimmed
+        startGeneration(prompt: buildPrompt(for: trimmed))
+        emittedChunkCount = 0
+        lastTurnResult = nil
+        return true
     }
 
-    /// Cancels the in-flight generation Task. Partial Laoshi text stays in the transcript.
-    func stopGeneration() {
-        guard isGenerating else { return }
-        generationTask?.cancel()
-        llm.cancel()
+    private func buildPrompt(for utterance: String) -> String {
+        let history = messages.dropLast().map { message in
+            PromptTurn(
+                speaker: message.speaker == .learner ? .learner : .laoshi,
+                hanzi: message.hanzi,
+                pinyin: message.pinyin,
+                english: message.english
+            )
+        }
+        let built = PromptBuilder.build(
+            PromptContext(
+                level: level,
+                model: model,
+                knownWords: loadKnownWords(),
+                mistakes: loadMistakes(),
+                history: Array(history),
+                learnerUtterance: utterance
+            )
+        )
+        lastPrompt = built.rendered
+        return built.rendered
     }
 
     private func startGeneration(prompt: String) {
@@ -147,6 +261,7 @@ final class TutorEngine {
         liveRaw += chunk
         liveHanzi = Self.streamingHanzi(from: liveRaw)
         hanzi = liveHanzi
+        emitReadyChunks(force: false)
         metrics = GenerationMetricsSnapshot(meter: meter)
         bumpScroll()
     }
@@ -157,27 +272,52 @@ final class TutorEngine {
         flushPendingTokens()
 
         if !liveRaw.isEmpty {
+            let finished = Self.finishedReply(from: liveRaw, level: level, script: script)
+            liveHanzi = finished.hanzi
             if cancelled {
-                liveHanzi = Self.streamingHanzi(from: liveRaw)
+                livePinyin = finished.pinyin
+                liveEnglish = finished.english
             } else {
-                let caption = Self.caption(from: liveRaw, level: level)
-                liveHanzi = caption.hanzi
-                livePinyin = caption.pinyin
-                liveEnglish = caption.english
+                livePinyin = finished.pinyin
+                liveEnglish = finished.english
+                liveCorrection = finished.correction
+                liveNote = finished.note
             }
             let reply = ChatMessage(
                 speaker: .laoshi,
                 hanzi: liveHanzi,
                 pinyin: livePinyin,
-                english: liveEnglish
+                english: liveEnglish,
+                correction: cancelled ? "" : liveCorrection,
+                note: cancelled ? "" : liveNote
             )
             messages.append(reply)
             hanzi = reply.hanzi
             pinyin = reply.pinyin
             english = reply.english
+
+            if !cancelled {
+                scoreCompletedTurn(reply: finished)
+            }
+
+            emitReadyChunks(force: true, hanzi: reply.hanzi, english: reply.english)
+
+            publishTurnResult(
+                TutorTurnResult(
+                    learnerText: pendingLearnerText,
+                    spokenHanzi: reply.hanzi,
+                    spokenEnglish: reply.english,
+                    pinyin: reply.pinyin,
+                    fix: reply.correction,
+                    note: reply.note,
+                    cancelled: cancelled,
+                    message: reply
+                )
+            )
         }
 
         metrics = GenerationMetricsSnapshot(meter: meter)
+        pendingLearnerText = ""
         clearLiveTurn()
         isGenerating = false
         generationTask = nil
@@ -185,31 +325,163 @@ final class TutorEngine {
         bumpScroll()
     }
 
+    private func scoreCompletedTurn(reply: TutorReply) {
+        let learnerText = pendingLearnerText
+        guard !learnerText.isEmpty else { return }
+
+        let words = Self.wordAttempts(from: learnerText, reply: reply)
+        let score = CorrectionLogger.score(learnerText: learnerText, reply: reply, words: words)
+        if let modelContext {
+            try? CorrectionLogger.record(score, in: modelContext)
+        }
+
+        recentAccuracy.append(score.wasCorrect)
+        turnsSinceLevelChange += 1
+        let next = levelAdjuster.adjustedLevel(
+            current: level,
+            recent: recentAccuracy,
+            turnsSinceChange: turnsSinceLevelChange
+        )
+        if next != level {
+            level = next
+            turnsSinceLevelChange = 0
+        }
+        defaults.set(level.rawValue, forKey: Self.levelDefaultsKey)
+    }
+
+    private func loadKnownWords() -> [PromptKnownWord] {
+        guard let modelContext else { return [] }
+        let descriptor = FetchDescriptor<KnownWord>(
+            sortBy: [SortDescriptor(\.lastSeen)]
+        )
+        let rows = (try? modelContext.fetch(descriptor)) ?? []
+        return rows.map {
+            PromptKnownWord(hanzi: $0.hanzi, pinyin: $0.pinyin, english: $0.english)
+        }
+    }
+
+    private func loadMistakes() -> [PromptMistake] {
+        guard let modelContext else { return [] }
+        let descriptor = FetchDescriptor<Mistake>(
+            sortBy: [SortDescriptor(\.date)]
+        )
+        let rows = (try? modelContext.fetch(descriptor)) ?? []
+        return rows.map { PromptMistake(text: $0.text, correction: $0.correction) }
+    }
+
     private func clearLiveTurn() {
         liveHanzi = ""
         livePinyin = ""
         liveEnglish = ""
+        liveCorrection = ""
+        liveNote = ""
         liveRaw = ""
     }
 
     /// During streaming, hide tutor-brain tags so the live bubble stays readable.
     static func streamingHanzi(from raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.contains(TutorReplyFormat.hanziTag) else { return raw }
-        let parsed = TutorReplyParser.parse(raw)
-        return parsed.hanzi.isEmpty ? raw : parsed.hanzi
+        guard looksLikeTaggedReply(trimmed) else { return raw }
+        guard trimmed.uppercased().contains("HANZI:") || trimmed.contains("汉字:") else {
+            return ""
+        }
+        let parsed = TutorReplyParser.parse(trimmed)
+        if parsed.usedFallback {
+            return parsed.hanzi.contains("HANZI") ? "" : parsed.hanzi
+        }
+        return parsed.hanzi
     }
 
     /// Map a finished model reply onto the chat bubble fields.
     static func caption(from raw: String, level: LearnerLevel) -> TutorCaption {
-        var caption = TutorReplyPostProcessor.caption(parsing: raw)
-        if caption.english.isEmpty, level == .beginner {
-            caption.english = BeginnerCaption.annotate(caption.hanzi).english
+        let finished = finishedReply(from: raw, level: level, script: .default)
+        return TutorCaption(
+            hanzi: finished.hanzi,
+            pinyin: finished.pinyin,
+            english: finished.english
+        )
+    }
+
+    static func finishedReply(
+        from raw: String,
+        level: LearnerLevel,
+        script: ChineseScript
+    ) -> TutorReply {
+        var parsed = TutorReplyParser.parse(raw)
+        if parsed.hanzi.isEmpty {
+            parsed.hanzi = streamingHanzi(from: raw)
         }
-        if caption.pinyin.isEmpty {
-            caption.pinyin = BeginnerCaption.annotate(caption.hanzi).pinyin
+        var final = TutorReplyPostProcessor.finalize(parsed, script: script)
+        if final.english.isEmpty, level == .beginner {
+            final.english = BeginnerCaption.annotate(final.hanzi).english
         }
-        return caption
+        if final.pinyin.isEmpty, !final.hanzi.isEmpty {
+            final.pinyin = PinyinGenerator.pinyin(for: final.hanzi)
+        }
+        return final
+    }
+
+    static func wordAttempts(from learnerText: String, reply: TutorReply) -> [WordAttempt] {
+        let hanzi = learnerText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard hanzi.unicodeScalars.contains(where: { (0x4E00...0x9FFF).contains($0.value) }) else {
+            return []
+        }
+        return [
+            WordAttempt(
+                hanzi: hanzi,
+                pinyin: PinyinGenerator.pinyin(for: hanzi),
+                english: "",
+                correct: CorrectionLogger.score(learnerText: learnerText, reply: reply).wasCorrect
+            )
+        ]
+    }
+
+    private static func looksLikeTaggedReply(_ raw: String) -> Bool {
+        let tags = ["HANZI:", "ENGLISH:", "FIX:", "NOTE:", "PINYIN:", "汉字:", "拼音:"]
+        let upper = raw.uppercased()
+        return tags.contains { tag in
+            upper.contains(tag) || tag.hasPrefix(upper)
+        }
+    }
+
+    private func publishTurnResult(_ result: TutorTurnResult) {
+        lastTurnResult = result
+        for continuation in turnResultContinuations.values {
+            continuation.yield(result)
+        }
+    }
+
+    private func emitReadyChunks(force: Bool, hanzi: String? = nil, english: String? = nil) {
+        let parsed = TutorReplyParser.parse(liveRaw)
+        let hanziText = hanzi ?? parsed.hanzi
+        let englishText = english ?? parsed.english
+        guard !hanziText.isEmpty else { return }
+
+        let hanziReady = force || taggedLineIsComplete("HANZI", in: liveRaw)
+        guard hanziReady else { return }
+
+        if level == .beginner {
+            guard !englishText.isEmpty else { return }
+            if !force {
+                guard taggedLineIsComplete("ENGLISH", in: liveRaw) else { return }
+            }
+        }
+
+        let chunks = SpeakableChunker.chunks(hanzi: hanziText, english: englishText)
+        guard emittedChunkCount < chunks.count else { return }
+        for chunk in chunks[emittedChunkCount...] {
+            for continuation in chunkContinuations.values {
+                continuation.yield(chunk)
+            }
+        }
+        emittedChunkCount = chunks.count
+    }
+
+    private func taggedLineIsComplete(_ tag: String, in raw: String) -> Bool {
+        let marker = "\(tag):"
+        guard let range = raw.range(of: marker, options: [.caseInsensitive]) else { return false }
+        let after = raw[range.upperBound...]
+        return after.contains("\n")
     }
 
     private func bumpScroll() {
@@ -220,4 +492,6 @@ final class TutorEngine {
         guard let generationStartedAt else { return .zero }
         return generationStartedAt.duration(to: ContinuousClock.now)
     }
+
+    private static let levelDefaultsKey = "learnerLevel"
 }

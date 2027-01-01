@@ -1,5 +1,3 @@
 # Tutor
 
-`TutorEngine` owns the transcript, streams Laoshi replies from `LLMService`, and cancels generation with Swift Task cancellation. After a stream finishes, tagged or plain replies are parsed and mapped onto `ChatMessage.hanzi` / `pinyin` / `english`.
-
-Sprint 5 adds the tutor brain as standalone pieces: `PromptBuilder`, the tagged reply parser, `TutorReplyPostProcessor` (on-device script and pinyin), `LevelAdjuster`, and later-sprint stubs. Full prompt-builder wiring can follow now that streaming chat is in the tree.
+`TutorEngine` builds a Qwen prompt, streams Laoshi replies from `LLMService`, and cancels generation with Swift Task cancellation. After a stream finishes, the reply is parsed, pinyin and script are filled on device, and mistakes plus known words are logged. Speech calls `handleLearnerUtterance`, listens to `speakableChunks()`, and reads the final `TutorTurnResult` without parsing tags.
