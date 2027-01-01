@@ -88,6 +88,66 @@ struct BuiltPrompt: Sendable, Equatable {
     var keptHistoryTurns: Int
     var keptKnownWords: Int
     var keptMistakes: Int
+    /// Few-shot correction demo kept in the prompt. Nil when the level skips it.
+    var fewShotLearner: String?
+    var fewShotFix: String?
+}
+
+/// Fixed correction demo. The pair never copies a logged learner mistake.
+struct CorrectionFewShot: Sendable, Equatable {
+    var learner: String
+    var hanzi: String
+    var english: String
+    var fix: String
+    var note: String
+
+    var assistant: String {
+        [
+            "HANZI: \(hanzi)",
+            "ENGLISH: \(english)",
+            "FIX: \(fix)",
+            "NOTE: \(note)"
+        ].joined(separator: "\n")
+    }
+
+    static let primary = CorrectionFewShot(
+        learner: "我是饿",
+        hanzi: "你饿了吗？",
+        english: "Are you hungry?",
+        fix: "我饿了",
+        note: "Use 了, not 是, with adjectives like 饿."
+    )
+
+    static let fallback = CorrectionFewShot(
+        learner: "我是忙",
+        hanzi: "你忙吗？",
+        english: "Are you busy?",
+        fix: "我很忙",
+        note: "Use 很, not 是, with adjectives like 忙."
+    )
+
+    static func chosen(avoiding mistakes: [PromptMistake]) -> CorrectionFewShot {
+        if overlapsMistakes(primary, mistakes: mistakes) {
+            return fallback
+        }
+        return primary
+    }
+
+    static func overlapsMistakes(_ example: CorrectionFewShot, mistakes: [PromptMistake]) -> Bool {
+        mistakes.contains { mistake in
+            matches(mistake.text, example.learner)
+                || matches(mistake.correction, example.learner)
+                || matches(mistake.text, example.fix)
+                || matches(mistake.correction, example.fix)
+        }
+    }
+
+    private static func matches(_ logged: String, _ example: String) -> Bool {
+        let left = logged.trimmingCharacters(in: .whitespacesAndNewlines)
+        let right = example.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !left.isEmpty, !right.isEmpty else { return false }
+        return left == right || left.contains(right) || right.contains(left)
+    }
 }
 
 /// Builds compact tutor prompts for Qwen2.5-Instruct 0.5B and 1.5B.
@@ -116,13 +176,8 @@ enum PromptBuilder {
         )
 
         while built.estimatedTokens > budget {
-            if history.count > 2 {
-                history.removeFirst()
-            } else if words.count > 4 {
-                words.removeFirst()
-            } else if mistakes.count > 1 {
-                mistakes.removeFirst()
-            } else if !history.isEmpty {
+            // Few-shot is fixed cost. Trim history and known words before mistakes.
+            if !history.isEmpty {
                 history.removeFirst()
             } else if !words.isEmpty {
                 words.removeFirst()
@@ -172,11 +227,17 @@ enum PromptBuilder {
             mistakes: mistakes
         )
         let user = userPrompt(utterance: context.learnerUtterance, level: context.level)
+        let fewShot = usesFewShot(context.level) ? CorrectionFewShot.chosen(avoiding: mistakes) : nil
 
-        var turns: [(role: String, content: String)] = history.map { turn in
+        var turns: [(role: String, content: String)] = []
+        if let fewShot {
+            turns.append((role: "user", content: fewShot.learner))
+            turns.append((role: "assistant", content: fewShot.assistant))
+        }
+        turns.append(contentsOf: history.map { turn in
             (role: turn.speaker == .learner ? "user" : "assistant",
              content: historyContent(for: turn, level: context.level))
-        }
+        })
         turns.append((role: "user", content: user))
 
         let rendered = renderQwenTemplate(system: system, turns: turns)
@@ -188,8 +249,19 @@ enum PromptBuilder {
             tokenBudget: budget,
             keptHistoryTurns: history.count,
             keptKnownWords: words.count,
-            keptMistakes: mistakes.count
+            keptMistakes: mistakes.count,
+            fewShotLearner: fewShot?.learner,
+            fewShotFix: fewShot?.fix
         )
+    }
+
+    private static func usesFewShot(_ level: LearnerLevel) -> Bool {
+        switch level {
+        case .beginner, .intermediate:
+            return true
+        case .advanced:
+            return false
+        }
     }
 
     static func systemPrompt(
@@ -237,7 +309,7 @@ enum PromptBuilder {
                 "HANZI: <characters>",
                 "ENGLISH: <English>",
                 "If the learner errs, also write:",
-                "FIX: 我很好",
+                "FIX: <correct Chinese>",
                 "NOTE: <one short line>",
                 "Keep HANZI to one or two short sentences."
             ]
@@ -247,7 +319,9 @@ enum PromptBuilder {
                 "Reply in this format:",
                 "HANZI: <characters>",
                 "Add ENGLISH only if the learner is stuck.",
-                "If the learner errs, add FIX: <correct Chinese>.",
+                "If the learner errs, also write:",
+                "FIX: <correct Chinese>",
+                "NOTE: <one short line>",
                 "Keep HANZI to two short sentences."
             ]
         case .advanced:

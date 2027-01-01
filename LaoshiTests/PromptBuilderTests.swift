@@ -24,7 +24,13 @@ struct PromptBuilderTests {
         #expect(built.system.contains("Teach tones first"))
         #expect(built.system.contains("HANZI:"))
         #expect(built.system.contains("ENGLISH:"))
-        #expect(built.system.contains("FIX: 我很好"))
+        #expect(built.system.contains("FIX: <correct Chinese>"))
+        #expect(built.system.contains("NOTE: <one short line>"))
+        #expect(!built.system.contains("FIX: 我很好"))
+        #expect(built.fewShotLearner == "我是饿")
+        #expect(built.fewShotFix == "我饿了")
+        #expect(built.rendered.contains("<|im_start|>user\n我是饿<|im_end|>"))
+        #expect(built.rendered.contains("FIX: 我饿了"))
         #expect(!built.system.contains("PINYIN:"))
         #expect(built.system.contains("short phrases"))
         #expect(built.user.contains("HANZI and ENGLISH"))
@@ -40,7 +46,8 @@ struct PromptBuilderTests {
         #expect(built.system.contains("English scaffolding comes off"))
         #expect(!built.system.contains("PINYIN:"))
         #expect(!built.system.contains("ENGLISH: <English>"))
-        #expect(built.system.contains("FIX:"))
+        #expect(built.system.contains("FIX: <correct Chinese>"))
+        #expect(built.system.contains("NOTE: <one short line>"))
         #expect(built.user.contains("HANZI line"))
         #expect(!built.user.contains("PINYIN"))
     }
@@ -156,12 +163,95 @@ struct PromptBuilderTests {
         #expect(built.system.contains("ask them to try again"))
     }
 
+    @Test func fewShotNeverCopiesALoggedMistake() {
+        let mistakes = [
+            PromptMistake(text: "我是好", correction: "我很好"),
+            PromptMistake(text: "谢谢你", correction: "谢谢")
+        ]
+        let built = PromptBuilder.build(
+            PromptContext(
+                level: .beginner,
+                model: .qwen0_5B,
+                mistakes: mistakes,
+                learnerUtterance: "你好"
+            )
+        )
+
+        #expect(built.fewShotLearner == CorrectionFewShot.primary.learner)
+        #expect(built.fewShotFix == CorrectionFewShot.primary.fix)
+        assertFewShotAvoidsMistakes(built, mistakes: mistakes)
+    }
+
+    @Test func fewShotFallsBackWhenPrimaryExampleIsALoggedMistake() {
+        let mistakes = [
+            PromptMistake(text: "我是饿", correction: "我饿了"),
+            PromptMistake(text: "我是好", correction: "我很好")
+        ]
+        let built = PromptBuilder.build(
+            PromptContext(
+                level: .beginner,
+                model: .qwen0_5B,
+                mistakes: mistakes,
+                learnerUtterance: "你好"
+            )
+        )
+
+        #expect(built.fewShotLearner == CorrectionFewShot.fallback.learner)
+        #expect(built.fewShotFix == CorrectionFewShot.fallback.fix)
+        #expect(built.rendered.contains("我是忙"))
+        #expect(built.rendered.contains("FIX: 我很忙"))
+        #expect(!built.rendered.contains("<|im_start|>user\n我是饿<|im_end|>"))
+        assertFewShotAvoidsMistakes(built, mistakes: mistakes)
+    }
+
+    @Test func fewShotFallsBackWhenPrimaryFixAppearsAsACorrection() {
+        let mistakes = [PromptMistake(text: "我饿", correction: "我饿了")]
+        let built = PromptBuilder.build(
+            PromptContext(
+                level: .intermediate,
+                model: .qwen1_5B,
+                mistakes: mistakes,
+                learnerUtterance: "你好"
+            )
+        )
+
+        #expect(built.fewShotLearner == CorrectionFewShot.fallback.learner)
+        #expect(built.fewShotFix == CorrectionFewShot.fallback.fix)
+        assertFewShotAvoidsMistakes(built, mistakes: mistakes)
+    }
+
+    @Test func halfBillionKeepsFewShotWhenTrimmingHistoryAndWords() {
+        let built = PromptBuilder.build(crowdedContext(model: .qwen0_5B))
+        #expect(built.fewShotLearner == CorrectionFewShot.primary.learner)
+        #expect(built.rendered.contains("FIX: 我饿了"))
+        #expect(built.estimatedTokens <= 384)
+        #expect(built.keptHistoryTurns < 12)
+    }
+
     @Test func tokenEstimatorCountsCjkAndSpecialTokens() {
         #expect(TokenEstimator.estimate("你好") == 2)
         #expect(TokenEstimator.estimate("<|im_start|>") == 1)
         #expect(TokenEstimator.estimate("<|im_end|>") == 1)
         #expect(TokenEstimator.estimate("hello") == 2)
         #expect(TokenEstimator.estimate("") == 0)
+    }
+
+    private func assertFewShotAvoidsMistakes(_ built: BuiltPrompt, mistakes: [PromptMistake]) {
+        let learner = built.fewShotLearner ?? ""
+        let fix = built.fewShotFix ?? ""
+        #expect(!learner.isEmpty)
+        #expect(!fix.isEmpty)
+        for mistake in mistakes {
+            #expect(mistake.text != learner)
+            #expect(mistake.correction != learner)
+            #expect(mistake.text != fix)
+            #expect(mistake.correction != fix)
+            #expect(!mistake.text.contains(learner))
+            #expect(!mistake.correction.contains(learner))
+            #expect(!mistake.text.contains(fix))
+            #expect(!mistake.correction.contains(fix))
+        }
+        #expect(!built.system.contains("FIX: \(fix)"))
     }
 
     private func crowdedContext(model: ModelChoice) -> PromptContext {
